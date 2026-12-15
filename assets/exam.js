@@ -7,6 +7,7 @@ document.querySelectorAll('.sct-exam[data-exam-id]').forEach(root=>{
  const feedbackHost=root.querySelector('[data-sct-feedback]'), controls=root.querySelector('[data-sct-controls]');
  const timer=root.querySelector('[data-sct-timer]'), progress=root.querySelector('[data-sct-progress]');
  const resultHost=root.querySelector('[data-sct-result]'), errorHost=root.querySelector('[data-sct-error]');
+ const studentNameInput=root.querySelector('[data-sct-student-name]');
  const storageKey='sct-exam-attempt-'+examId;
  let token=sessionStorage.getItem(storageKey)||'', remaining=duration, interval=null, currentIndex=0, locked=false;
  const post=async(action,data={})=>{
@@ -98,7 +99,7 @@ document.querySelectorAll('.sct-exam[data-exam-id]').forEach(root=>{
  };
  const begin=async()=>{
   clearError();setBusy(true);
-  try{const data=await post('sct_exam_start');token=data.token;sessionStorage.setItem(storageKey,token);showWorkspace();renderQuestion(data.question);setBusy(false);startTimer(data.remaining);}
+  try{const data=await post('sct_exam_start',{student_name:studentNameInput?studentNameInput.value.trim():''});token=data.token;sessionStorage.setItem(storageKey,token);showWorkspace();renderQuestion(data.question);setBusy(false);startTimer(data.remaining);}
   catch(e){showError(e.message);setBusy(false);}
  };
  startButton.addEventListener('click',begin);

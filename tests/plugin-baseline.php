@@ -5,6 +5,9 @@ if(!is_string($plugin)) throw new RuntimeException('Unable to read plugin source
 $required=[
  'register_activation_hook(__FILE__',
  'current_question',
+ 'student_name',
+ 'student_label',
+ 'update_attempts',
  'question_order',
  'questions_per_attempt',
  'ajax_finish',
@@ -35,7 +38,7 @@ if(!is_array($questions)||count($questions)!==80) throw new RuntimeException('Ex
 foreach($questions as $question){if(empty($question['question'])||empty($question['options'])||!isset($question['answer'],$question['options'][$question['answer']])) throw new RuntimeException('Invalid sample question structure.');if(isset($question['source'])||isset($question['source_url'])) throw new RuntimeException('Sample bank must not contain source fields.');}
 $admin=file_get_contents(dirname(__DIR__).'/assets/admin.js');
 foreach(['sct-add-question','Remove','Correct answer'] as $needle) if(!str_contains((string)$admin,$needle)) throw new RuntimeException('Missing visual editor control: '.$needle);
-if(!str_contains($plugin,"const VERSION = '0.9.0';")) throw new RuntimeException('Plugin version was not bumped.');
+if(!str_contains($plugin,"const VERSION = '0.9.1';")) throw new RuntimeException('Plugin version was not bumped.');
 if(str_contains($plugin,'source_url')||str_contains($plugin,'asrenokhbegan')) throw new RuntimeException('Third-party source URLs/branding must not be present.');
 if(!str_contains($plugin,'ensure_exam_page')||!str_contains($plugin,'wp_insert_post')||!str_contains($plugin,'[sct_exam id=')) throw new RuntimeException('Published exams must create real WordPress pages containing the exam shortcode.');
 if(!str_contains($plugin,'add_shortcode(\'sct_exam\'')) throw new RuntimeException('Exam shortcode is not registered.');
@@ -47,6 +50,9 @@ foreach(['شرکت مجدد در آزمون','sct_exam_answer','sct_exam_next','
 foreach(['without_negative_percent','negative_percent'] as $needle) if(!str_contains($plugin,$needle)) throw new RuntimeException('Missing scoring mode: '.$needle);
 if(!str_contains($plugin,'dir="rtl"')) throw new RuntimeException('Exam output must declare RTL direction.');
 if(!str_contains((string)$style,'.sct-exam__pie')) throw new RuntimeException('Pie chart styling is missing.');
+if(!str_contains((string)$style,'.sct-exam__result-view>h3{text-align:center')) throw new RuntimeException('Centered result heading is missing.');
+if(!str_contains($plugin,"'total'=>count(\$context['question_order'])")) throw new RuntimeException('Progress count must use selected attempt questions, not the full bank.');
+if(!str_contains($plugin,'name="student_label"')) throw new RuntimeException('Admin participant label editor is missing.');
 foreach(array_slice($questions,40) as $question){if(($question['reference']??'')!=='سؤال تألیفی SoroushTechCraft بر اساس سرفصل‌های عمومی ICDL') throw new RuntimeException('New authored questions must be clearly attributed.');}
 if(!str_contains($plugin,'shuffle($questionOrder)')) throw new RuntimeException('Randomized question selection/order is missing.');
 if(!str_contains((string)file_get_contents(dirname(__DIR__).'/assets/exam.js'),'پایان آزمون و مشاهده نتیجه')) throw new RuntimeException('User-controlled early finish is missing.');

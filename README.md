@@ -5,7 +5,10 @@
 ## فارسی
 
 - بانک نمونه از ۴۰ به ۸۰ سؤال گسترش یافته است؛ هر تلاش به‌طور پیش‌فرض ۴۰ سؤال تصادفی از بانک انتخاب می‌کند و ترتیب آن‌ها در همان تلاش ثابت می‌ماند.
-- تعداد سؤال هر تلاش از تنظیمات آزمون قابل تغییر است.
+- تعداد سؤال هر تلاش از تنظیمات آزمون قابل تغییر است؛ شمارنده پیشرفت فقط تعداد انتخاب‌شده برای همان تلاش را نشان می‌دهد.
+- نام نمایشی شرکت‌کننده اختیاری است؛ هیچ ثبت‌نام، حساب کاربری یا شناسه دانشجویی لازم نیست.
+- مدیر می‌تواند در بخش سوابق آزمون، نام و برچسب مدیریتی هر تلاش را جداگانه ثبت یا ویرایش کند.
+- عنوان پایان آزمون در صفحه نتیجه وسط‌چین است.
 - پایان زودهنگام آزمون و مشاهده فوری نتیجه، کادر سؤال اسکرول‌دار و فشرده‌تر، و حذف گروهی سوابق توسط مدیر اضافه شده است.
 
 افزونه مدیریت و برگزاری آزمون آنلاین در وردپرس.
@@ -35,12 +38,16 @@
 ## English
 
 - Expanded the bundled bank to 80 questions; each attempt randomly selects 40 by default and persists the order for reliable resume.
-- Configurable questions per attempt, early finish with immediate scoring, compact scrollable question panel, and administrator-only bulk deletion of selected attempt records.
+- Configurable questions per attempt; the progress counter reflects the selected set, not the full bank.
+- Optional participant display names with no registration, account or student ID; administrators can edit a name and management label for each attempt.
+- Centered completion heading, early finish with immediate scoring, compact scrollable question panel, and administrator-only bulk deletion.
 
 Version 0.9.1 adds an explicit start confirmation, server-checked one-question-at-a-time progression, immediate answer feedback, resumable attempts, retry support, RTL Persian UI, a response-distribution pie chart, and scores with and without negative marking. The negative-marking rule deducts 1/(number of options - 1) for each incorrect answer; unanswered questions are not penalized.
 
 ## Русский
 
+- Имя участника необязательно; регистрация, учетная запись и студенческий идентификатор не требуются. Администратор может отдельно задать имя и метку для каждой попытки.
+- Счетчик показывает количество вопросов выбранной попытки, а не весь банк; заголовок завершения экзамена выровнен по центру.
 - Банк расширен до 80 вопросов; для каждой попытки случайно выбираются 40 вопросов по умолчанию, а порядок сохраняется для корректного продолжения.
 - Добавлены настройка количества вопросов, досрочное завершение с немедленным результатом, компактная прокручиваемая область вопросов и групповое удаление выбранных попыток администратором.
 

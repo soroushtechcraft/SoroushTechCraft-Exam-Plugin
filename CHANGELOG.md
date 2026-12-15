@@ -1,3 +1,9 @@
+## 0.5.0 — 2026-12-15
+- Publish individual exam pages under `/online-exams/`; the exam interface renders automatically on each page.
+- Add `[sct_exam_catalog]` for a responsive, filterable public exam directory.
+- Add hierarchical exam categories with public category filters.
+- Keep `[sct_exam id="123"]` available for embedding a single exam in Elementor or any page.
+
 ## 0.4.0 — 2026-12-15
 - Seed a draft ICDL sample exam with exactly 40 questions.
 - Preserve per-question source labels and the reference page URL.

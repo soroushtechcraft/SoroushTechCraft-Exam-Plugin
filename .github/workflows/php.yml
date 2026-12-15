@@ -11,7 +11,11 @@ jobs:
       - name: PHP syntax
         run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Build distributable ZIP
-        run: zip -r soroushtechcraft-exam-plugin.zip soroushtechcraft-exam-plugin.php assets README.md readme.txt LICENSE SECURITY.md
+        run: |
+          mkdir -p build/soroushtechcraft-exam-plugin
+          cp soroushtechcraft-exam-plugin.php README.md readme.txt LICENSE SECURITY.md build/soroushtechcraft-exam-plugin/
+          cp -R assets build/soroushtechcraft-exam-plugin/
+          cd build && zip -r ../soroushtechcraft-exam-plugin.zip soroushtechcraft-exam-plugin
       - uses: actions/upload-artifact@v4
         with:
           name: soroushtechcraft-exam-plugin

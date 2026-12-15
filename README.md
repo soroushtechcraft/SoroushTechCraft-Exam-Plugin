@@ -12,10 +12,10 @@ A visibly branded WordPress examination plugin by **SoroushTechCraft**.
 **این نسخه هنوز برای سایت عملیاتی تأیید نشده است.** محدودیت زمان سمت سرور، ذخیره دائمی گزارش‌ها، rate limiting، مدیریت پیشرفته بانک سؤال و تست امنیتی کامل در مراحل بعدی قرار دارند. زمان‌سنج فعلی رابط کاربری است و به‌تنهایی کنترل امنیتی محسوب نمی‌شود.
 
 ## English
-Initial WordPress-native plugin foundation with a custom exam post type, editor-managed question JSON, shortcode rendering, nonce-protected submission and server-side scoring.
+Version 0.2.0 adds persistent attempt records, unpredictable attempt tokens, server-side deadline enforcement, stored scores and answers, an administrator attempts report, and detailed post-submission review. This remains an early release pending broader security, privacy, and accessibility testing.
 
 ## Русский
-Начальная версия плагина для WordPress: собственный тип записей экзаменов, редактирование вопросов в формате JSON, шорткод, проверка nonce и серверный подсчёт результатов.
+Версия 0.2.0: сохранение попыток, серверная проверка времени, защита отправки токеном, отчёты администратора и подробный разбор результатов.
 
 Visible **Powered by SoroushTechCraft** attribution. Official website: https://soroushtechcraft.ir/.
 

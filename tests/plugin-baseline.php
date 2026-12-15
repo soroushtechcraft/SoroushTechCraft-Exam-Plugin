@@ -26,4 +26,5 @@ foreach($questions as $question){if(empty($question['question'])||empty($questio
 $admin=file_get_contents(dirname(__DIR__).'/assets/admin.js');
 foreach(['sct-add-question','Remove','Correct answer'] as $needle) if(!str_contains((string)$admin,$needle)) throw new RuntimeException('Missing visual editor control: '.$needle);
 if(!str_contains($plugin,"const VERSION = '0.6.0';")) throw new RuntimeException('Plugin version was not bumped.');
+if(str_contains($plugin,'source_url')||str_contains($plugin,"'source'=>")||str_contains((string)file_get_contents(dirname(__DIR__).'/assets/admin.js'),'source_url')) throw new RuntimeException('Legacy source metadata must not be supported by the plugin UI or storage logic.');
 echo "Plugin baseline checks passed (40 bundled questions).\n";

@@ -3,7 +3,7 @@ Contributors: soroushtechcraft
 Tags: exam, quiz, education, online-test, icdl
 Requires at least: 6.2
 Requires PHP: 8.2
-Stable tag: 0.9.0
+Stable tag: 0.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -13,7 +13,7 @@ WordPress online exam manager with a 40-question ICDL sample bank.
 
 The bundled sample bank contains 80 questions. Each attempt randomly selects a configurable subset (40 by default). Users can finish early and see their current score. Administrators can bulk-delete selected attempt records.
 
-Version 0.9.0 requires explicit start confirmation, displays one question at a time, checks each answer on the server and reveals feedback immediately after selection. The server enforces sequential progression and stores the current question and answers. Users can resume an in-progress attempt after a page refresh and retry after completion.
+Version 0.9.1 requires explicit start confirmation, displays one question at a time, checks each answer on the server and reveals feedback immediately after selection. The server enforces sequential progression and stores the current question and answers. Users can resume an in-progress attempt after a page refresh and retry after completion.
 
 The result includes a pie chart for correct, incorrect and unanswered questions, plus percentages with and without negative marking. The negative-marking rule deducts 1/(number of options - 1) for each incorrect answer; unanswered questions are not penalized. Persian exam UI is right-to-left.
 
@@ -30,7 +30,13 @@ Educational references (book titles, authors, levels and past vocational exams) 
 
 == Changelog ==
 
-= 0.9.0 =
+= 0.9.1 =
+* Fixed per-attempt question counter.
+* Added optional participant names and admin-editable labels without registration or student IDs.
+* Centered the completion heading on the result screen.
+
+
+= 0.9.1 =
 * Require explicit start confirmation and start the timer only after confirmation.
 * Add server-checked one-question-at-a-time progression and immediate feedback.
 * Add resumable attempts and retry support.
@@ -45,4 +51,4 @@ Educational references (book titles, authors, levels and past vocational exams) 
 
 == Upgrade Notice ==
 
-0.9.0 changes the exam interaction flow and database schema. Test on staging before production deployment.
+0.9.1 changes the exam interaction flow and database schema. Test on staging before production deployment.

@@ -14,8 +14,8 @@
 defined('ABSPATH') || exit;
 
 final class SCT_Exam_Plugin {
- const VERSION = '0.9.0';
- const DB_VERSION = '4';
+ const VERSION = '0.9.1';
+ const DB_VERSION = '5';
  private string $table = '';
 
  public function __construct() {
@@ -43,6 +43,7 @@ final class SCT_Exam_Plugin {
   add_action('wp_ajax_sct_exam_finish',[$this,'ajax_finish']);
   add_action('wp_ajax_nopriv_sct_exam_finish',[$this,'ajax_finish']);
   add_action('admin_post_sct_exam_delete_attempts',[$this,'delete_attempts']);
+  add_action('admin_post_sct_exam_update_attempts',[$this,'update_attempts']);
   add_action('admin_menu',[$this,'admin_menu']);
   add_action('admin_enqueue_scripts',[$this,'admin_assets']);
   add_action('plugins_loaded',[$this,'maybe_upgrade']);
@@ -57,6 +58,7 @@ final class SCT_Exam_Plugin {
    id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
    exam_id bigint(20) unsigned NOT NULL,
    student_name varchar(190) NOT NULL DEFAULT '',
+   student_label varchar(190) NOT NULL DEFAULT '',
    attempt_hash char(64) NOT NULL,
    result_hash char(64) DEFAULT NULL,
    started_at datetime NOT NULL,
@@ -265,7 +267,7 @@ final class SCT_Exam_Plugin {
   ob_start();
   echo '<section class="sct-exam" dir="rtl" lang="fa" data-exam-id="'.esc_attr((string)$id).'" data-duration="'.esc_attr((string)($duration*60)).'" data-total="'.esc_attr((string)$perAttempt).'">';
   echo '<header><div class="sct-exam__eyebrow">SOROUSH TECH CRAFT · EXAM ENGINE</div><h2>'.esc_html(get_the_title($exam)).'</h2><p class="sct-exam__intro">این آزمون شامل '.esc_html((string)$perAttempt).' سؤال از بانک '.esc_html((string)count($questions)).' سؤالی است و '.esc_html((string)$duration).' دقیقه زمان دارد. در هر بار شرکت، سؤال‌ها به‌صورت تصادفی انتخاب می‌شوند. پاسخ هر سؤال بلافاصله بررسی می‌شود و پس از مشاهده بازخورد می‌توانید به سؤال بعدی بروید. بازگشت به سؤال قبلی امکان‌پذیر نیست.</p></header>';
-  echo '<div class="sct-exam__start" data-sct-start-panel><label class="sct-exam__student-label" for="sct-student-name-'.esc_attr((string)$id).'">نام و نام خانوادگی شرکت‌کننده</label><input class="sct-exam__student-input" id="sct-student-name-'.esc_attr((string)$id).'" type="text" maxlength="190" autocomplete="name" required placeholder="نام خود را وارد کنید" data-sct-student-name><p>با ثبت نام و انتخاب دکمه زیر، زمان آزمون و ثبت پاسخ‌ها آغاز می‌شود.</p><button type="button" data-sct-start>شروع آزمون</button></div>
+  echo '<div class="sct-exam__start" data-sct-start-panel><label class="sct-exam__student-label" for="sct-student-name-'.esc_attr((string)$id).'">نام نمایشی (اختیاری)</label><input class="sct-exam__student-input" id="sct-student-name-'.esc_attr((string)$id).'" type="text" maxlength="190" autocomplete="off" placeholder="در صورت تمایل نام خود را وارد کنید" data-sct-student-name><p>ثبت‌نام و ساخت حساب کاربری لازم نیست. در صورت خالی ماندن نام، مدیر می‌تواند بعداً نام و برچسب این تلاش را در پنل ثبت کند.</p><button type="button" data-sct-start>شروع آزمون</button></div>';
   echo '<div class="sct-exam__workspace" data-sct-workspace hidden><div class="sct-exam__status"><span class="sct-exam__timer">'.esc_html__('Time left','soroushtechcraft-exam').' <strong data-sct-timer>--:--</strong></span><span class="sct-exam__progress" data-sct-progress></span></div><div data-sct-question></div><div data-sct-feedback aria-live="polite"></div><div class="sct-exam__controls" data-sct-controls></div></div>';
   echo '<div class="sct-exam__result-view" data-sct-result hidden></div><div class="sct-exam__error" data-sct-error role="alert" hidden></div>';
   echo '<footer>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></footer></section>';
@@ -300,7 +302,7 @@ final class SCT_Exam_Plugin {
   $originalIndex=$context['question_order'][$index]??null;
   $q=is_int($originalIndex)?($context['questions'][$originalIndex]??null):null;
   if(!is_array($q)) return [];
-  return ['index'=>$index,'total'=>count($context['questions']),'question'=>(string)($q['question']??''),'options'=>array_map(static fn($v)=> (string)$v,(array)($q['options']??[])),'reference'=>(string)($q['reference']??''),'remaining'=>$context['remaining']];
+  return ['index'=>$index,'total'=>count($context['question_order']),'question'=>(string)($q['question']??''),'options'=>array_map(static fn($v)=> (string)$v,(array)($q['options']??[])),'reference'=>(string)($q['reference']??''),'remaining'=>$context['remaining']];
  }
 
  private function ajax_answer_feedback(array $context,int $index,string $given): array {
@@ -314,8 +316,7 @@ final class SCT_Exam_Plugin {
   check_ajax_referer('sct_exam_frontend','nonce');
   $id=isset($_POST['exam_id'])?absint($_POST['exam_id']):0;
   $studentName=isset($_POST['student_name'])?sanitize_text_field(wp_unslash($_POST['student_name'])):'';
-  if($studentName==='') wp_send_json_error(['message'=>'برای شروع آزمون، نام شرکت‌کننده را وارد کنید.'],422);
-  if(function_exists('mb_substr')) $studentName=mb_substr($studentName,0,190);
+    if(function_exists('mb_substr')) $studentName=mb_substr($studentName,0,190);
   else $studentName=substr($studentName,0,190);
   $exam=get_post($id);
   if(!$exam||$exam->post_type!=='sct_exam'||$exam->post_status!=='publish') wp_send_json_error(['message'=>'این آزمون در دسترس نیست.'],404);
@@ -447,15 +448,39 @@ final class SCT_Exam_Plugin {
  public function render_attempts(): void {
   if(!current_user_can('manage_options')) wp_die(esc_html__('You are not allowed to view exam reports.','soroushtechcraft-exam'),403);
   global $wpdb;
-  $rows=$wpdb->get_results("SELECT a.id,a.exam_id,a.student_name,a.started_at,a.submitted_at,a.score,a.total_questions,a.status,p.post_title FROM {$this->table} a LEFT JOIN {$wpdb->posts} p ON p.ID=a.exam_id ORDER BY a.id DESC LIMIT 100",ARRAY_A);
-  echo '<div class="wrap"><h1>'.esc_html__('SoroushTechCraft Exam Attempts','soroushtechcraft-exam').'</h1><p>'.esc_html__('Latest 100 attempts. Student answers and answer keys are not exposed in this summary.','soroushtechcraft-exam').'</p>';
+  $rows=$wpdb->get_results("SELECT a.id,a.exam_id,a.student_name,a.student_label,a.started_at,a.submitted_at,a.score,a.total_questions,a.status,p.post_title FROM {$this->table} a LEFT JOIN {$wpdb->posts} p ON p.ID=a.exam_id ORDER BY a.id DESC LIMIT 100",ARRAY_A);
+  echo '<div class="wrap"><h1>'.esc_html__('SoroushTechCraft Exam Attempts','soroushtechcraft-exam').'</h1><p>نام و برچسب هر تلاش را بدون ساخت حساب کاربری برای شرکت‌کننده ثبت یا ویرایش کنید. این اطلاعات فقط به همان تلاش آزمون متصل است.</p>';
   if(isset($_GET['sct_deleted'])) echo '<div class="notice notice-success is-dismissible"><p>'.esc_html(sprintf(__('%d attempt record(s) deleted.','soroushtechcraft-exam'),absint($_GET['sct_deleted']))).'</p></div>';
-  echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" onsubmit="return confirm(\''.esc_js(__('Delete the selected attempt records permanently?','soroushtechcraft-exam')).'\');"><input type="hidden" name="action" value="sct_exam_delete_attempts">';
-  wp_nonce_field('sct_exam_delete_attempts');
-  echo '<table class="widefat striped"><thead><tr><td class="check-column"><input type="checkbox" onclick="document.querySelectorAll(\'.sct-attempt-check\').forEach(x=>x.checked=this.checked)"></td><th>ID</th><th>Student name</th><th>Exam</th><th>Started</th><th>Submitted</th><th>Score</th><th>Status</th></tr></thead><tbody>';
-  foreach($rows as $r){$score=$r['score']===null?'—':(int)$r['score'].' / '.(int)$r['total_questions'];echo '<tr><th class="check-column"><input class="sct-attempt-check" type="checkbox" name="attempt_ids[]" value="'.(int)$r['id'].'"></th><td>'.(int)$r['id'].'</td><td>'.esc_html((string)($r['student_name']?:'—')).'</td><td>'.esc_html((string)$r['post_title']).'</td><td>'.esc_html((string)$r['started_at']).'</td><td>'.esc_html((string)($r['submitted_at']??'—')).'</td><td>'.esc_html($score).'</td><td>'.esc_html((string)$r['status']).'</td></tr>';}
+  if(isset($_GET['sct_updated'])) echo '<div class="notice notice-success is-dismissible"><p>'.esc_html(sprintf(__('%d attempt record(s) updated.','soroushtechcraft-exam'),absint($_GET['sct_updated']))).'</p></div>';
+  echo '<h2>نام‌گذاری و برچسب‌گذاری تلاش‌ها</h2><table class="widefat striped"><thead><tr><th>ID داخلی تلاش</th><th>نام شرکت‌کننده</th><th>برچسب مدیریتی</th><th>آزمون</th><th>تاریخ شروع</th><th>نمره</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>';
+  foreach($rows as $r){
+   $id=(int)$r['id'];$formId='sct-update-attempt-'.$id;$score=$r['score']===null?'—':(int)$r['score'].' / '.(int)$r['total_questions'];
+   echo '<tr><td><form id="'.esc_attr($formId).'" method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="sct_exam_update_attempts"><input type="hidden" name="attempt_id" value="'.$id.'">';
+   echo wp_nonce_field('sct_exam_update_attempt_'.$id,'_wpnonce',true,false);
+   echo '</form>'.$id.'</td><td><input form="'.esc_attr($formId).'" type="text" maxlength="190" name="student_name" value="'.esc_attr((string)$r['student_name']).'" placeholder="نام شرکت‌کننده"></td><td><input form="'.esc_attr($formId).'" type="text" maxlength="190" name="student_label" value="'.esc_attr((string)$r['student_label']).'" placeholder="مثلاً کلاس A / گروه اول"></td><td>'.esc_html((string)$r['post_title']).'</td><td>'.esc_html((string)$r['started_at']).'</td><td>'.esc_html($score).'</td><td>'.esc_html((string)$r['status']).'</td><td><button form="'.esc_attr($formId).'" type="submit" class="button button-primary">ذخیره</button></td></tr>';
+  }
   if(!$rows) echo '<tr><td colspan="8">'.esc_html__('No attempts recorded yet.','soroushtechcraft-exam').'</td></tr>';
-  echo '</tbody></table><p><button type="submit" class="button button-secondary">'.esc_html__('Delete selected results','soroushtechcraft-exam').'</button></p></form><p>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></p></div>';
+  echo '</tbody></table>';
+  echo '<h2 style="margin-top:28px">حذف سوابق آزمون</h2><form method="post" action="'.esc_url(admin_url('admin-post.php')).'" onsubmit="return confirm(\''.esc_js(__('Delete the selected attempt records permanently?','soroushtechcraft-exam')).'\');"><input type="hidden" name="action" value="sct_exam_delete_attempts">';
+  wp_nonce_field('sct_exam_delete_attempts');
+  echo '<table class="widefat striped"><thead><tr><td class="check-column"><input type="checkbox" onclick="document.querySelectorAll(\'.sct-attempt-check\').forEach(x=>x.checked=this.checked)"></td><th>ID</th><th>شرکت‌کننده</th><th>آزمون</th><th>تاریخ ثبت</th><th>وضعیت</th></tr></thead><tbody>';
+  foreach($rows as $r) echo '<tr><th class="check-column"><input class="sct-attempt-check" type="checkbox" name="attempt_ids[]" value="'.(int)$r['id'].'"></th><td>'.(int)$r['id'].'</td><td>'.esc_html((string)($r['student_name']?:'—')).'</td><td>'.esc_html((string)$r['post_title']).'</td><td>'.esc_html((string)$r['started_at']).'</td><td>'.esc_html((string)$r['status']).'</td></tr>';
+  if(!$rows) echo '<tr><td colspan="6">سابقه‌ای برای حذف وجود ندارد.</td></tr>';
+  echo '</tbody></table><p><button type="submit" class="button button-secondary">حذف سوابق انتخاب‌شده</button></p></form><p>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></p></div>';
+ }
+
+ public function update_attempts(): void {
+  if(!current_user_can('manage_options')) wp_die(esc_html__('You are not allowed to update exam reports.','soroushtechcraft-exam'),403);
+  $id=isset($_POST['attempt_id'])?absint($_POST['attempt_id']):0;
+  if(!$id) wp_die(esc_html__('Invalid attempt.','soroushtechcraft-exam'),400);
+  check_admin_referer('sct_exam_update_attempt_'.$id);
+  $name=isset($_POST['student_name'])?sanitize_text_field(wp_unslash($_POST['student_name'])):'';
+  $label=isset($_POST['student_label'])?sanitize_text_field(wp_unslash($_POST['student_label'])):'';
+  if(function_exists('mb_substr')){$name=mb_substr($name,0,190);$label=mb_substr($label,0,190);}else{$name=substr($name,0,190);$label=substr($label,0,190);}
+  global $wpdb;
+  $updated=$wpdb->update($this->table,['student_name'=>$name,'student_label'=>$label],['id'=>$id],['%s','%s'],['%d']);
+  if($updated===false) wp_die(esc_html__('Could not update this attempt.','soroushtechcraft-exam'),500);
+  wp_safe_redirect(add_query_arg('sct_updated',1,admin_url('edit.php?post_type=sct_exam&page=sct-exam-attempts')));exit;
  }
 }
 

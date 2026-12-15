@@ -29,6 +29,7 @@ document.querySelectorAll('.sct-exam[data-exam-id]').forEach(root=>{
    if(remaining===0){stopTimer();setBusy(true);try{const data=await post('sct_exam_finish',{token});renderResult(data.result,true);}catch(e){showError(e.message);setBusy(false);}}
   },1000);
  };
+ const finishNow=async()=>{if(!window.confirm('آزمون همین حالا پایان یابد و نتیجه پاسخ‌های ثبت‌شده نمایش داده شود؟'))return;setBusy(true);clearError();try{const data=await post('sct_exam_finish',{token});renderResult(data.result,false);}catch(e){showError(e.message);setBusy(false);}};
  const makeButton=(label,handler,kind='primary')=>{
   const b=document.createElement('button');b.type='button';b.className='sct-exam__button sct-exam__button--'+kind;b.textContent=label;b.addEventListener('click',handler);return b;
  };
@@ -52,6 +53,7 @@ document.querySelectorAll('.sct-exam[data-exam-id]').forEach(root=>{
   card.appendChild(options);questionHost.appendChild(card);
   if(answeredFeedback){renderFeedback(answeredFeedback,q);return;}
   const instruction=document.createElement('p');instruction.className='sct-exam__selection-hint';instruction.textContent='با انتخاب هر گزینه، پاسخ شما بلافاصله بررسی می‌شود.';controls.appendChild(instruction);
+  controls.appendChild(makeButton('پایان آزمون و مشاهده نتیجه',finishNow,'secondary'));
   options.addEventListener('change',async event=>{
    const selected=event.target;
    if(!selected||selected.type!=='radio'||!selected.checked||locked)return;
@@ -74,6 +76,7 @@ document.querySelectorAll('.sct-exam[data-exam-id]').forEach(root=>{
    try{const data=await post('sct_exam_next',{token});if(data.state==='result'){renderResult(data.result,false);return;}renderQuestion(data.question);setBusy(false);}
    catch(e){showError(e.message);setBusy(false);}
   }));
+  controls.appendChild(makeButton('پایان آزمون و مشاهده نتیجه',finishNow,'secondary'));
   setBusy(false);
  };
  const renderResult=(r,expired)=>{

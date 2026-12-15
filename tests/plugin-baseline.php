@@ -52,6 +52,7 @@ foreach(['without_negative_percent','negative_percent'] as $needle) if(!str_cont
 if(!str_contains($plugin,'dir="rtl"')) throw new RuntimeException('Exam output must declare RTL direction.');
 if(!str_contains((string)$style,'.sct-exam__pie')) throw new RuntimeException('Pie chart styling is missing.');
 if(!str_contains((string)$style,'.sct-exam__result-view>h3{text-align:center')) throw new RuntimeException('Centered result heading is missing.');
+if(!str_contains((string)$frontend,'آزمون به پایان رسیده')) throw new RuntimeException('Requested completion heading text is missing.');
 if(!str_contains($plugin,"'total'=>count(\$context['question_order'])")) throw new RuntimeException('Progress count must use selected attempt questions, not the full bank.');
 if(!str_contains($plugin,'name="student_label"')) throw new RuntimeException('Admin participant label editor is missing.');
 foreach(array_slice($questions,40) as $question){if(($question['reference']??'')!=='سؤال تألیفی SoroushTechCraft بر اساس سرفصل‌های عمومی ICDL') throw new RuntimeException('New authored questions must be clearly attributed.');}

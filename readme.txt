@@ -3,7 +3,7 @@ Contributors: soroushtechcraft
 Tags: exam, quiz, education, online-test, icdl
 Requires at least: 6.2
 Requires PHP: 8.2
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -11,32 +11,43 @@ Branded online examination tools for educational WordPress websites. Powered by 
 
 == Description ==
 
-Create and publish an exam using the SCT Exams post type. Add questions through the editor's JSON settings panel and display the exam with [sct_exam id="123"].
+Create and publish exams using the SCT Exams post type and [sct_exam id="123"] shortcode. Version 0.3.0 adds a visual question-bank editor with add, edit, delete and reorder controls, advanced JSON editing and per-exam duration settings.
 
-The plugin includes a responsive black-and-emerald interface, nonce-protected submissions, server-side answer scoring, and visible SoroushTechCraft attribution.
+On activation, the plugin seeds one unpublished ICDL sample exam with 15 original practice questions written by SoroushTechCraft. The sample exam is a draft so administrators can review and customize the questions before publishing. The questions are not represented as copied official exam-bank content.
 
-This is an early development release. It now stores exam attempts in a dedicated WordPress database table, validates the attempt token and deadline on the server, records scores and answers, and provides an administrator attempts report. It is not yet security-certified or approved for production use with sensitive student data; rate limiting, privacy/retention controls, full accessibility review, and broader automated security tests remain outstanding.
+The plugin includes a responsive black-and-emerald interface, nonce-protected submissions, server-side answer scoring, server-enforced exam deadlines, persistent attempt reports, and visible SoroushTechCraft attribution.
+
+This is an early development release. It is not security-certified or approved for production use with sensitive student data. Rate limiting, privacy/retention controls, full accessibility review, and broader automated security tests remain outstanding.
 
 == Installation ==
 
-1. Upload the plugin folder to /wp-content/plugins/.
-2. Activate SoroushTechCraft Exam in the WordPress Plugins screen.
-3. Create an exam under SCT Exams.
-4. Add question data in the Questions JSON field.
-5. Publish the exam and place [sct_exam id="123"] on a page.
+1. Install and activate SoroushTechCraft Exam in a disposable staging WordPress site.
+2. Open SCT Exams and edit the draft named "ICDL Sample Exam · SoroushTechCraft".
+3. Add, edit, delete or reorder questions. Set the duration between 1 and 240 minutes.
+4. Review the content and publish the exam.
+5. Place [sct_exam id="123"] on a page, replacing 123 with the exam ID.
 
 == Frequently Asked Questions ==
 
-= How do I add an exam? =
-Create a new item under SCT Exams, add a title, configure the duration and paste a JSON question package into the Questions JSON field.
+= How do I manage questions? =
+Open an exam under SCT Exams. Use the visual question-bank controls to add, edit, remove or reorder questions. The advanced JSON editor is also available for bulk changes.
+
+= How do I change the exam time? =
+Edit the Duration (minutes) setting in the exam editor. The server enforces the selected duration; the browser countdown is only a display.
+
+= Is an ICDL sample exam included? =
+Yes. Activation creates an unpublished sample exam containing 15 original ICDL-topic practice questions. Review and adapt it before publishing.
 
 = Does the plugin send data to an external server? =
 No. The current version has no outbound network calls or hidden telemetry.
 
-= Is the timer enforced by the server? =
-Yes. The deadline is stored when an attempt starts and checked again when the submission reaches the server. The browser countdown is only a convenience; server validation is authoritative.
-
 == Changelog ==
+
+= 0.3.0 =
+* Seed a draft ICDL practice exam with 15 original sample questions.
+* Visual question-bank editor: add, edit, delete and reorder questions.
+* Advanced JSON editing and per-exam duration control (1–240 minutes).
+* Admin editor assets and updated documentation.
 
 = 0.2.0 =
 * Persistent exam-attempt storage and administrator attempt report.

@@ -4,6 +4,8 @@ $plugin=file_get_contents(dirname(__DIR__).'/soroushtechcraft-exam-plugin.php');
 if(!is_string($plugin)) throw new RuntimeException('Unable to read plugin source.');
 $required=[
  'register_activation_hook(__FILE__',
+ 'seed_sample_exam_on_init',
+ 'sct_exam_sample_seeded',
  'sct_exam_attempts',
  'attempt_hash',
  'result_hash',

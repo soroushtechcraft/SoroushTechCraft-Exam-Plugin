@@ -97,7 +97,7 @@ document.querySelectorAll('.sct-exam[data-exam-id]').forEach(root=>{
  };
  const begin=async()=>{
   clearError();setBusy(true);
-  try{const data=await post('sct_exam_start');token=data.token;sessionStorage.setItem(storageKey,token);showWorkspace();renderQuestion(data.question);startTimer(data.remaining);}
+  try{const data=await post('sct_exam_start');token=data.token;sessionStorage.setItem(storageKey,token);showWorkspace();renderQuestion(data.question);setBusy(false);startTimer(data.remaining);}
   catch(e){showError(e.message);setBusy(false);}
  };
  startButton.addEventListener('click',begin);

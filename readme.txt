@@ -7,15 +7,15 @@ Stable tag: 0.9.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
-WordPress online exam manager with a 40-question ICDL sample bank.
+WordPress online exam manager with an 80-question ICDL-oriented sample bank and configurable question count per attempt.
 
 == Description ==
 
-The bundled sample bank contains 80 questions. Each attempt randomly selects a configurable subset (40 by default). Users can finish early and see their current score. Administrators can bulk-delete selected attempt records.
+The bundled sample bank contains 80 questions. Each attempt randomly selects a configurable subset (40 by default). Users can finish early and see their current score. Participant names are optional; no registration or student ID is required. Administrators can edit a participant name and management label for each attempt and bulk-delete selected attempt records.
 
 Version 0.9.1 requires explicit start confirmation, displays one question at a time, checks each answer on the server and reveals feedback immediately after selection. The server enforces sequential progression and stores the current question and answers. Users can resume an in-progress attempt after a page refresh and retry after completion.
 
-The result includes a pie chart for correct, incorrect and unanswered questions, plus percentages with and without negative marking. The negative-marking rule deducts 1/(number of options - 1) for each incorrect answer; unanswered questions are not penalized. Persian exam UI is right-to-left.
+The progress counter reflects the selected questions in the attempt, not the full question bank. The result heading is centered. The result includes a pie chart for correct, incorrect and unanswered questions, plus percentages with and without negative marking. The negative-marking rule deducts 1/(number of options - 1) for each incorrect answer; unanswered questions are not penalized. Persian exam UI is right-to-left.
 
 Educational references (book titles, authors, levels and past vocational exams) remain visible without third-party source URLs or website promotion.
 

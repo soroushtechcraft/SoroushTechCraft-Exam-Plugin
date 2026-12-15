@@ -1,3 +1,13 @@
+## 0.8.0
+- Require an explicit user confirmation before creating an attempt or starting the server-side timer.
+- Render one question at a time; the server enforces sequential progression and rejects attempts to answer or revisit an earlier question.
+- Reveal correctness and feedback only after the selected answer is submitted to the server.
+- Persist the current question and answers so a page refresh can resume the active attempt.
+- Add a retry flow while preserving completed attempts in the database.
+- Show a pie chart for correct, incorrect and unanswered questions, plus percentages with and without negative marking.
+- Apply a documented negative-marking rule: each incorrect answer deducts 1/(number of options - 1); unanswered questions carry no penalty.
+- Apply full RTL layout for Persian exam content and controls.
+- Add a database migration for the current-question index.
 
 ## 0.7.0
 - Publishing an exam creates a real WordPress child page under `/online-exams/`.

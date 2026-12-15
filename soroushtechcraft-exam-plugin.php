@@ -115,18 +115,18 @@ final class SCT_Exam_Plugin {
   global $wpdb;
   $resultToken=isset($_GET['sct_result'])&&is_string($_GET['sct_result'])?sanitize_text_field(wp_unslash($_GET['sct_result'])):'';
   if($resultToken!==''){
-   $attempt=$wpdb->get_row($wpdb->prepare("SELECT score,total_questions,submitted_at FROM {$this->table} WHERE result_hash=%s AND exam_id=%d AND status='submitted' LIMIT 1",hash('sha256',$resultToken),$id),ARRAY_A);
+   $attempt=$wpdb->get_row($wpdb->prepare("SELECT score,total_questions,submitted_at,answers_json FROM {$this->table} WHERE result_hash=%s AND exam_id=%d AND status='submitted' LIMIT 1",hash('sha256',$resultToken),$id),ARRAY_A);
    if(!$attempt) return '<p>'.esc_html__('This result link is invalid or has expired.','soroushtechcraft-exam').'</p>';
    wp_enqueue_style('sct-exam');
    $score=(int)$attempt['score'];$total=(int)$attempt['total_questions'];
-   return '<section class="sct-exam" dir="auto"><header><div class="sct-exam__eyebrow">SOROUSH TECH CRAFT · EXAM ENGINE</div><h2>'.esc_html(get_the_title($exam)).'</h2></header><div class="sct-exam__result" role="status"><strong>'.esc_html(sprintf(__('Your score: %1$d / %2$d','soroushtechcraft-exam'),$score,$total)).'</strong><p>'.esc_html(sprintf(__('Percentage: %d%%','soroushtechcraft-exam'),(int)round($score/max(1,$total)*100))).'</p></div><footer>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></footer></section>';
+   $savedAnswers=json_decode((string)$attempt['answers_json'],true);if(!is_array($savedAnswers))$savedAnswers=[];$questions=json_decode((string)get_post_meta($id,'_sct_questions',true),true);if(!is_array($questions))$questions=[];$review='';foreach($questions as $i=>$question){$given=(string)($savedAnswers[(string)$i]??'');$correct=(string)($question['answer']??'');$review.='<fieldset><legend>'.esc_html(sprintf(__('Question %d','soroushtechcraft-exam'),$i+1)).'</legend><p>'.esc_html((string)($question['question']??'')).'</p><p>'.esc_html__('Your answer:','soroushtechcraft-exam').' <strong>'.esc_html($given!==''?$given:__('Unanswered','soroushtechcraft-exam')).'</strong> · '.esc_html__('Correct answer:','soroushtechcraft-exam').' <strong>'.esc_html($correct).'</strong></p>';if(!empty($question['explanation']))$review.='<p>'.esc_html((string)$question['explanation']).'</p>';$review.='</fieldset>';}$reviewHtml=$review;return '<section class="sct-exam" dir="auto"><header><div class="sct-exam__eyebrow">SOROUSH TECH CRAFT · EXAM ENGINE</div><h2>'.esc_html(get_the_title($exam)).'</h2></header><div class="sct-exam__result" role="status"><strong>'.esc_html(sprintf(__('Your score: %1$d / %2$d','soroushtechcraft-exam'),$score,$total)).'</strong><p>'.esc_html(sprintf(__('Percentage: %d%%','soroushtechcraft-exam'),(int)round($score/max(1,$total)*100))).'</p></div>'.$reviewHtml.'<footer>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></footer></section>';
   }
   $qs=json_decode((string)get_post_meta($id,'_sct_questions',true),true);
   if(!is_array($qs)||!$qs) return '<p>'.esc_html__('No valid questions are available.','soroushtechcraft-exam').'</p>';
   wp_enqueue_style('sct-exam');wp_enqueue_script('sct-exam');
   $duration=max(1,min(240,(int)get_post_meta($id,'_sct_duration',true)?:20));
   $rawToken=bin2hex(random_bytes(32));
-  $started=current_time('mysql');
+  $started=current_time('mysql',true);
   $expires=gmdate('Y-m-d H:i:s',time()+($duration*60));
   $wpdb->insert($this->table,['exam_id'=>$id,'attempt_hash'=>hash('sha256',$rawToken),'started_at'=>$started,'expires_at'=>$expires,'total_questions'=>count($qs),'status'=>'in_progress'],['%d','%s','%s','%s','%d','%s']);
   if(!$wpdb->insert_id) return '<p>'.esc_html__('Unable to start this exam. Please try again.','soroushtechcraft-exam').'</p>';
@@ -172,7 +172,7 @@ final class SCT_Exam_Plugin {
    if($given!==''&&hash_equals((string)($q['answer']??''),$given)) $score++;
   }
   $total=count($qs);$resultToken=bin2hex(random_bytes(32));
-  $updated=$wpdb->update($this->table,['result_hash'=>hash('sha256',$resultToken),'submitted_at'=>current_time('mysql'),'score'=>$score,'answers_json'=>wp_json_encode($clean),'status'=>'submitted'],['id'=>$attemptId,'status'=>'in_progress'],['%s','%s','%d','%s','%s'],['%d','%s']);
+  $updated=$wpdb->update($this->table,['result_hash'=>hash('sha256',$resultToken),'submitted_at'=>current_time('mysql',true),'score'=>$score,'answers_json'=>wp_json_encode($clean),'status'=>'submitted'],['id'=>$attemptId,'status'=>'in_progress'],['%s','%s','%d','%s','%s'],['%d','%s']);
   if($updated!==1) wp_die(esc_html__('This attempt was already submitted.','soroushtechcraft-exam'),409);
   $back=wp_get_referer()?:get_permalink($id);
   wp_safe_redirect(add_query_arg('sct_result',$resultToken,$back));exit;

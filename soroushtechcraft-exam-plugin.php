@@ -36,7 +36,7 @@ final class SCT_Exam_Plugin {
   if(!isset($_POST['sct_exam_nonce_admin'])||!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['sct_exam_nonce_admin'])),'sct_exam_save')||(defined('DOING_AUTOSAVE')&&DOING_AUTOSAVE)||!current_user_can('edit_post',$id)) return;
   $duration=isset($_POST['sct_duration'])?absint($_POST['sct_duration']):20; update_post_meta($id,'_sct_duration',min(240,max(1,$duration)));
   if(!isset($_POST['sct_questions'])) return; $rows=json_decode(wp_unslash($_POST['sct_questions']),true);
-  if(!is_array($rows)||count($rows)>300) return; $clean=[];
+  if(is_array($rows['questions']??null)) $rows=$rows['questions']; if(!is_array($rows)||count($rows)>300) return; $clean=[];
   foreach($rows as $row){if(!is_array($row)||!isset($row['question'],$row['options'],$row['answer'])||!is_array($row['options']))continue;
    $opts=[];foreach(['A','B','C','D'] as $k)if(isset($row['options'][$k]))$opts[$k]=sanitize_text_field((string)$row['options'][$k]);
    $ans=strtoupper(sanitize_key((string)$row['answer']));$q=sanitize_textarea_field((string)$row['question']);

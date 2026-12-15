@@ -53,3 +53,9 @@
 .sct-exam__button{padding:10px 16px;font-size:.88rem}
 .sct-exam__selection-hint{flex-basis:100%;margin:0;color:#a9c5b2;font-size:.82rem;line-height:1.6}
 @media(max-width:560px){.sct-exam__question-card{max-height:62vh;padding:11px}.sct-exam__question-text{font-size:.9rem}.sct-exam__option{padding:6px 8px;font-size:.82rem}.sct-exam__button{padding:9px 12px;font-size:.82rem}}
+
+/* 0.9.1: centered result heading and optional anonymous participant metadata */
+.sct-exam__result-view>h3{text-align:center!important;direction:rtl;margin:0 auto 18px;font-size:1.35rem;color:var(--g);}
+.sct-exam__student-label{display:block;margin:0 0 8px;color:#e4f6e9;font-weight:800;}
+.sct-exam__student-input{display:block;width:min(100%,420px);padding:11px 13px;border:1px solid var(--b);border-radius:10px;background:#07130c;color:#f0fff4;font:inherit;direction:rtl;text-align:right;margin-bottom:12px;}
+.sct-exam__student-input:focus{outline:2px solid var(--g);outline-offset:2px;}

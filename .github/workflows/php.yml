@@ -16,7 +16,7 @@ jobs:
         run: |
           mkdir -p build/soroushtechcraft-exam-plugin
           cp soroushtechcraft-exam-plugin.php README.md readme.txt LICENSE SECURITY.md build/soroushtechcraft-exam-plugin/
-          cp -R assets build/soroushtechcraft-exam-plugin/
+          cp -R assets data build/soroushtechcraft-exam-plugin/
           cd build && zip -r ../soroushtechcraft-exam-plugin.zip soroushtechcraft-exam-plugin
       - uses: actions/upload-artifact@v4
         with:

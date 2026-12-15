@@ -39,6 +39,7 @@ foreach($questions as $question){if(empty($question['question'])||empty($questio
 $admin=file_get_contents(dirname(__DIR__).'/assets/admin.js');
 foreach(['sct-add-question','Remove','Correct answer'] as $needle) if(!str_contains((string)$admin,$needle)) throw new RuntimeException('Missing visual editor control: '.$needle);
 if(!str_contains($plugin,"const VERSION = '0.9.1';")) throw new RuntimeException('Plugin version was not bumped.');
+if(!str_contains($plugin,' * Version: 0.9.1')) throw new RuntimeException('Plugin header version does not match the code version.');
 if(str_contains($plugin,'source_url')||str_contains($plugin,'asrenokhbegan')) throw new RuntimeException('Third-party source URLs/branding must not be present.');
 if(!str_contains($plugin,'ensure_exam_page')||!str_contains($plugin,'wp_insert_post')||!str_contains($plugin,'[sct_exam id=')) throw new RuntimeException('Published exams must create real WordPress pages containing the exam shortcode.');
 if(!str_contains($plugin,'add_shortcode(\'sct_exam\'')) throw new RuntimeException('Exam shortcode is not registered.');

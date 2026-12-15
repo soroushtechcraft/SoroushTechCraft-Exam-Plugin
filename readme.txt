@@ -2,7 +2,6 @@
 Contributors: soroushtechcraft
 Tags: exam, quiz, education, online-test, icdl
 Requires at least: 6.2
-Tested up to: 6.9
 Requires PHP: 8.2
 Stable tag: 0.1.1
 License: GPLv2 or later

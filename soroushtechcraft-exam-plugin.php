@@ -3,7 +3,7 @@
  * Plugin Name: SoroushTechCraft Exam
  * Plugin URI: https://soroushtechcraft.ir/
  * Description: Branded online exams for educational WordPress websites.
- * Version: 0.5.0
+ * Version: 0.6.0
  * Requires at least: 6.2
  * Requires PHP: 8.2
  * Author: SoroushTechCraft
@@ -14,7 +14,7 @@
 defined('ABSPATH') || exit;
 
 final class SCT_Exam_Plugin {
- const VERSION = '0.5.0';
+ const VERSION = '0.6.0';
  const DB_VERSION = '1';
  private string $table = '';
 
@@ -63,15 +63,15 @@ final class SCT_Exam_Plugin {
  }
 
  private static function seed_sample_exam(): void {
-  if(get_option('sct_exam_sample_seeded_v2')) return;
+  if(get_option('sct_exam_sample_seeded_v3')) return;
   $file=plugin_dir_path(__FILE__).'data/sample-icdl-questions.json';
   $questions=is_readable($file)?json_decode((string)file_get_contents($file),true):null;
   if(!is_array($questions)||count($questions)<1) return;
-  $id=wp_insert_post(['post_type'=>'sct_exam','post_status'=>'draft','post_title'=>__('ICDL Sample Exam · 40 Questions · SoroushTechCraft','soroushtechcraft-exam'),'post_content'=>__('40-question ICDL sample bank. Review, edit and publish when ready.','soroushtechcraft-exam')],true);
+  $id=wp_insert_post(['post_type'=>'sct_exam','post_status'=>'draft','post_title'=>__('ICDL Sample Exam · 40 Questions','soroushtechcraft-exam'),'post_content'=>__('40-question sample bank. Review, edit and publish when ready.','soroushtechcraft-exam')],true);
   if(is_wp_error($id)||!$id) return;
   update_post_meta($id,'_sct_duration',20);
   update_post_meta($id,'_sct_questions',wp_json_encode($questions,JSON_UNESCAPED_UNICODE));
-  update_option('sct_exam_sample_seeded_v2',(int)$id,false);
+  update_option('sct_exam_sample_seeded_v3',(int)$id,false);
  }
 
  public function maybe_upgrade(): void {
@@ -99,7 +99,7 @@ final class SCT_Exam_Plugin {
   echo '<div class="sct-admin-wrap"><div class="sct-admin-toolbar"><label><strong>'.esc_html__('Duration (minutes)','soroushtechcraft-exam').'</strong> <input type="number" min="1" max="240" name="sct_duration" value="'.esc_attr((string)$duration).'"></label><span>'.esc_html__('Server-enforced duration · 1–240 minutes','soroushtechcraft-exam').'</span></div>';
   echo '<div class="sct-question-toolbar"><strong>'.esc_html__('Question bank','soroushtechcraft-exam').'</strong><button type="button" class="button button-primary" id="sct-add-question">+ '.esc_html__('Add question','soroushtechcraft-exam').'</button></div><div id="sct-question-list" data-empty="'.esc_attr__('No questions yet. Add your first question.','soroushtechcraft-exam').'"></div>';
   echo '<details class="sct-json-editor"><summary>'.esc_html__('Advanced: edit question JSON','soroushtechcraft-exam').'</summary><textarea class="widefat code" rows="14" id="sct_questions" name="sct_questions">'.esc_textarea($json).'</textarea><p class="description">'.esc_html__('The visual editor and JSON are synchronized when the post is saved.','soroushtechcraft-exam').'</p></details>';
-  echo '<p class="description">'.esc_html__('Each question supports two to four options, one correct answer, an explanation and an optional source link. Add, edit, reorder or remove questions here.','soroushtechcraft-exam').'</p><p>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></p></div>';
+  echo '<p class="description">'.esc_html__('Each question supports two to four options, one correct answer and an explanation. Add, edit, reorder or remove questions here.','soroushtechcraft-exam').'</p><p>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></p></div>';
  }
  public function admin_assets(string $hook): void {
   $screen=function_exists('get_current_screen')?get_current_screen():null;
@@ -203,7 +203,6 @@ final class SCT_Exam_Plugin {
   foreach($qs as $i=>$q){
    echo '<fieldset><legend>'.esc_html(sprintf(__('Question %d','soroushtechcraft-exam'),$i+1)).'</legend><p>'.esc_html((string)($q['question']??'')).'</p>';
    foreach(($q['options']??[]) as $k=>$v) echo '<label class="sct-exam__option"><input type="radio" name="answers['.esc_attr((string)$i).']" value="'.esc_attr((string)$k).'"> '.esc_html((string)$k).'. '.esc_html((string)$v).'</label>';
-   if(!empty($q['source'])){echo '<small class="sct-exam__source">'.esc_html__('Source:','soroushtechcraft-exam').' '.esc_html((string)$q['source']);if(!empty($q['source_url']))echo ' · <a href="'.esc_url((string)$q['source_url']).'" target="_blank" rel="noopener noreferrer">'.esc_html__('View source','soroushtechcraft-exam').'</a>';echo '</small>';}
    echo '</fieldset>';
   }
   echo '<button type="submit">'.esc_html__('Submit exam','soroushtechcraft-exam').'</button></form><footer>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></footer></section>';

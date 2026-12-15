@@ -41,3 +41,15 @@
 .sct-exam__legend{list-style:none;padding:0;margin:0;line-height:2.2}
 .sct-exam__scoring-note{font-size:.85rem;color:#a9c5b2;line-height:1.9}
 @media(max-width:560px){.sct-exam__score-grid{grid-template-columns:1fr}.sct-exam__chart-wrap{gap:12px}.sct-exam__pie{width:145px;height:145px}}
+
+/* 0.9.0: compact, scrollable single-question layout */
+.sct-exam__question-card{max-height:min(58vh,560px);overflow-y:auto;overscroll-behavior:contain;padding:14px}
+.sct-exam__question-card h3{font-size:1rem;margin:0 0 8px}
+.sct-exam__question-text{font-size:.96rem;line-height:1.65;margin:6px 0 10px}
+.sct-exam__options{gap:5px;margin-top:8px}
+.sct-exam__option{margin:2px 0;padding:7px 10px;gap:8px;font-size:.88rem;line-height:1.55;border-radius:8px}
+.sct-exam__option input{margin-top:.35em}
+.sct-exam__controls{flex-wrap:wrap;align-items:center}
+.sct-exam__button{padding:10px 16px;font-size:.88rem}
+.sct-exam__selection-hint{flex-basis:100%;margin:0;color:#a9c5b2;font-size:.82rem;line-height:1.6}
+@media(max-width:560px){.sct-exam__question-card{max-height:62vh;padding:11px}.sct-exam__question-text{font-size:.9rem}.sct-exam__option{padding:6px 8px;font-size:.82rem}.sct-exam__button{padding:9px 12px;font-size:.82rem}}

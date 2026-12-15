@@ -1,3 +1,11 @@
+## 0.9.0
+- Compact question cards, reduced option spacing and typography, and added a bounded scroll area for long question/option content.
+- Expanded the bundled ICDL-oriented question bank from 40 to 80 items; each attempt randomly selects the configured number (default 40) and shuffles its order. The selected order is persisted server-side for refresh/resume consistency.
+- Added a per-exam questions-per-attempt setting.
+- Added a user-controlled early finish action; the server immediately scores answered and unanswered items and displays the current result.
+- Added an administrator-only bulk deletion workflow for selected attempt records, protected by capability checks and a nonce.
+- Added a one-time sample-bank migration that updates an unchanged draft seed while preserving edited or published exam content.
+
 ## 0.8.0
 - Require an explicit user confirmation before creating an attempt or starting the server-side timer.
 - Render one question at a time; the server enforces sequential progression and rejects attempts to answer or revisit an earlier question.

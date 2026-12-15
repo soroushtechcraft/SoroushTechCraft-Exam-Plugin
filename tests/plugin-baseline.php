@@ -5,7 +5,7 @@ if(!is_string($plugin)) throw new RuntimeException('Unable to read plugin source
 $required=[
  'register_activation_hook(__FILE__',
  'seed_sample_exam_on_init',
- 'sct_exam_sample_seeded',
+ 'sct_exam_sample_seeded_v4',
  'sct_exam_attempts',
  'attempt_hash',
  'result_hash',
@@ -25,6 +25,10 @@ if(!is_array($questions)||count($questions)!==40) throw new RuntimeException('Ex
 foreach($questions as $question){if(empty($question['question'])||empty($question['options'])||!isset($question['answer'],$question['options'][$question['answer']])) throw new RuntimeException('Invalid sample question structure.');if(isset($question['source'])||isset($question['source_url'])) throw new RuntimeException('Sample bank must not contain source fields.');}
 $admin=file_get_contents(dirname(__DIR__).'/assets/admin.js');
 foreach(['sct-add-question','Remove','Correct answer'] as $needle) if(!str_contains((string)$admin,$needle)) throw new RuntimeException('Missing visual editor control: '.$needle);
-if(!str_contains($plugin,"const VERSION = '0.6.0';")) throw new RuntimeException('Plugin version was not bumped.');
-if(str_contains($plugin,'source_url')||str_contains($plugin,"'source'=>")||str_contains((string)file_get_contents(dirname(__DIR__).'/assets/admin.js'),'source_url')) throw new RuntimeException('Legacy source metadata must not be supported by the plugin UI or storage logic.');
+if(!str_contains($plugin,"const VERSION = '0.7.0';")) throw new RuntimeException('Plugin version was not bumped.');
+if(str_contains($plugin,'source_url')||str_contains($plugin,'asrenokhbegan')) throw new RuntimeException('Third-party source URLs/branding must not be present.');
+if(!str_contains($plugin,'ensure_exam_page')||!str_contains($plugin,'wp_insert_post')||!str_contains($plugin,'[sct_exam id=')) throw new RuntimeException('Published exams must create real WordPress pages containing the exam shortcode.');
+if(!str_contains($plugin,'add_shortcode(\'sct_exam\'')) throw new RuntimeException('Exam shortcode is not registered.');
+foreach($questions as $question){if(empty($question['reference'])) throw new RuntimeException('Every sample question must retain its educational reference label.');}
+if(!str_contains((string)file_get_contents(dirname(__DIR__).'/assets/admin.js'),'reference')) throw new RuntimeException('Question reference editor is missing.');
 echo "Plugin baseline checks passed (40 bundled questions).\n";

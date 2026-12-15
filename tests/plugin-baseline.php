@@ -8,7 +8,7 @@ $required=[
  'attempt_hash',
  'result_hash',
  "status='in_progress'",
- "hash('sha256',$rawToken)",
+ "hash('sha256',\\$rawToken)",
  "expires_at'].' UTC'",
  "current_user_can('manage_options')",
  'wp_verify_nonce',

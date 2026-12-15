@@ -114,7 +114,6 @@ final class SCT_Exam_Plugin {
   update_post_meta($id,'_sct_duration',min(240,max(1,$duration)));
   if(!isset($_POST['sct_questions'])) return;
   $rows=json_decode(wp_unslash($_POST['sct_questions']),true);
-  $packageSourceUrl=isset($rows['source']['url'])?esc_url_raw((string)$rows['source']['url']):'';
   if(is_array($rows['questions']??null)) $rows=$rows['questions'];
   if(!is_array($rows)||count($rows)>300) return;
   $clean=[];
@@ -125,7 +124,7 @@ final class SCT_Exam_Plugin {
    $ans=strtoupper(sanitize_key((string)$row['answer']));
    $q=sanitize_textarea_field((string)$row['question']);
    if($q===''||count($opts)<2||!isset($opts[$ans])) continue;
-   $clean[]=['question'=>$q,'options'=>$opts,'answer'=>$ans,'explanation'=>isset($row['explanation'])?sanitize_textarea_field((string)$row['explanation']):'','source'=>isset($row['source'])?sanitize_text_field((string)$row['source']):'','source_url'=>isset($row['source_url'])?esc_url_raw((string)$row['source_url']):$packageSourceUrl];
+   $clean[]=['question'=>$q,'options'=>$opts,'answer'=>$ans,'explanation'=>isset($row['explanation'])?sanitize_textarea_field((string)$row['explanation']):''];
   }
   update_post_meta($id,'_sct_questions',wp_json_encode($clean,JSON_UNESCAPED_UNICODE));
  }

@@ -29,6 +29,7 @@ final class SCT_Exam_Plugin {
   add_action('admin_post_sct_exam_submit',[$this,'submit']);
   add_action('admin_post_nopriv_sct_exam_submit',[$this,'submit']);
   add_action('admin_menu',[$this,'admin_menu']);
+  add_action('admin_enqueue_scripts',[$this,'admin_assets']);
   add_action('plugins_loaded',[$this,'maybe_upgrade']);
  }
 
@@ -56,10 +57,24 @@ final class SCT_Exam_Plugin {
   ) {$charset};";
   dbDelta($sql);
   update_option('sct_exam_db_version',self::DB_VERSION,false);
+  self::seed_sample_exam();
+ }
+
+ private static function seed_sample_exam(): void {
+  if(get_option('sct_exam_sample_seeded')) return;
+  $file=plugin_dir_path(__FILE__).'data/sample-icdl-questions.json';
+  $questions=is_readable($file)?json_decode((string)file_get_contents($file),true):null;
+  if(!is_array($questions)||count($questions)<1) return;
+  $id=wp_insert_post(['post_type'=>'sct_exam','post_status'=>'draft','post_title'=>__('ICDL Sample Exam · SoroushTechCraft','soroushtechcraft-exam'),'post_content'=>__('Editable starter question bank. Review and publish when ready.','soroushtechcraft-exam')],true);
+  if(is_wp_error($id)||!$id) return;
+  update_post_meta($id,'_sct_duration',20);
+  update_post_meta($id,'_sct_questions',wp_json_encode($questions,JSON_UNESCAPED_UNICODE));
+  update_option('sct_exam_sample_seeded',(int)$id,false);
  }
 
  public function maybe_upgrade(): void {
   if(get_option('sct_exam_db_version')!==self::DB_VERSION) self::activate();
+  self::seed_sample_exam();
  }
 
  public function register_type(): void {
@@ -74,10 +89,17 @@ final class SCT_Exam_Plugin {
   wp_nonce_field('sct_exam_save','sct_exam_nonce_admin');
   $duration=max(1,min(240,(int)get_post_meta($post->ID,'_sct_duration',true)?:20));
   $json=get_post_meta($post->ID,'_sct_questions',true);
-  if(!$json) $json=wp_json_encode([['question'=>'Replace this sample with verified licensed content.','options'=>['A'=>'Option A','B'=>'Option B','C'=>'Option C','D'=>'Option D'],'answer'=>'A','explanation'=>'','source'=>'']],JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE);
-  echo '<p><label>Duration (minutes) <input type="number" min="1" max="240" name="sct_duration" value="'.esc_attr((string)$duration).'"></label></p>';
-  echo '<p><label for="sct_questions"><strong>Questions JSON</strong></label></p><textarea class="widefat code" rows="18" id="sct_questions" name="sct_questions">'.esc_textarea($json).'</textarea>';
-  echo '<p class="description">Question fields: question, options (A-D), answer, optional explanation and source URL. Answer keys stay server-side.</p><p>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></p>';
+  if(!$json) $json='[]';
+  echo '<div class="sct-admin-wrap"><div class="sct-admin-toolbar"><label><strong>'.esc_html__('Duration (minutes)','soroushtechcraft-exam').'</strong> <input type="number" min="1" max="240" name="sct_duration" value="'.esc_attr((string)$duration).'"></label><span>'.esc_html__('Server-enforced duration · 1–240 minutes','soroushtechcraft-exam').'</span></div>';
+  echo '<div class="sct-question-toolbar"><strong>'.esc_html__('Question bank','soroushtechcraft-exam').'</strong><button type="button" class="button button-primary" id="sct-add-question">+ '.esc_html__('Add question','soroushtechcraft-exam').'</button></div><div id="sct-question-list" data-empty="'.esc_attr__('No questions yet. Add your first question.','soroushtechcraft-exam').'"></div>';
+  echo '<details class="sct-json-editor"><summary>'.esc_html__('Advanced: edit question JSON','soroushtechcraft-exam').'</summary><textarea class="widefat code" rows="14" id="sct_questions" name="sct_questions">'.esc_textarea($json).'</textarea><p class="description">'.esc_html__('The visual editor and JSON are synchronized when the post is saved.','soroushtechcraft-exam').'</p></details>';
+  echo '<p class="description">'.esc_html__('Each question supports two to four options, one correct answer, an explanation and an optional source link. Add, edit, reorder or remove questions here.','soroushtechcraft-exam').'</p><p>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></p></div>';
+ }
+ public function admin_assets(string $hook): void {
+  $screen=function_exists('get_current_screen')?get_current_screen():null;
+  if(!$screen||$screen->post_type!=='sct_exam'||!in_array($hook,['post.php','post-new.php'],true)) return;
+  wp_enqueue_script('sct-exam-admin',plugin_dir_url(__FILE__).'assets/admin.js',[],self::VERSION,true);
+  wp_enqueue_style('sct-exam-admin',plugin_dir_url(__FILE__).'assets/admin.css',[],self::VERSION);
  }
 
  public function save_meta(int $id, WP_Post $post): void {

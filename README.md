@@ -1,24 +1,34 @@
 # SoroushTechCraft Exam Plugin
 
-A visibly branded WordPress examination plugin by **SoroushTechCraft**.
-
 [فارسی](#فارسی) · [English](#english) · [Русский](#русский)
 
 ## فارسی
-افزونه آزمون آنلاین برای سایت‌های آموزشی وردپرسی. نسخه اولیه شامل نوع محتوای اختصاصی آزمون، ویرایش بانک سؤال از پنل با JSON، شورت‌کد نمایش آزمون، زمان‌سنج نمایشی و ارزیابی سمت سرور است.
+افزونه آزمون آنلاین وردپرس با بانک سؤال قابل مدیریت و هویت بصری SoroushTechCraft.
 
-نصب آزمایشی: پوشه افزونه را در wp-content/plugins قرار دهید، فعال کنید، از منوی SCT Exams آزمون بسازید، سؤال‌ها را در JSON وارد کنید و شورت‌کد [sct_exam id="123"] را در برگه قرار دهید.
+### امکانات نسخه 0.3.0
+- ایجاد خودکار یک آزمون نمونه ICDL به‌صورت پیش‌نویس هنگام فعال‌سازی/ارتقا؛ شامل ۱۵ سؤال تمرینی تألیفی و قابل ویرایش.
+- بانک سؤال دیداری در پنل مدیریت: افزودن، ویرایش، حذف و جابه‌جایی سؤال‌ها؛ ویرایش گزینه‌ها، پاسخ صحیح، توضیح و منبع.
+- ویرایش پیشرفته JSON برای انتقال یا ویرایش گروهی سؤال‌ها.
+- تنظیم زمان هر آزمون از ۱ تا ۲۴۰ دقیقه؛ مهلت در سمت سرور اعمال می‌شود.
+- گزارش تلاش‌ها، نمره‌دهی سمت سرور و مرور پاسخ‌ها پس از آزمون.
+- شورت‌کد: `[sct_exam id="123"]`.
 
-**این نسخه هنوز برای سایت عملیاتی تأیید نشده است.** محدودیت زمان سمت سرور، ذخیره دائمی گزارش‌ها، rate limiting، مدیریت پیشرفته بانک سؤال و تست امنیتی کامل در مراحل بعدی قرار دارند. زمان‌سنج فعلی رابط کاربری است و به‌تنهایی کنترل امنیتی محسوب نمی‌شود.
+### شروع سریع
+1. افزونه را در یک محیط آزمایشی وردپرس نصب و فعال کنید.
+2. از مسیر **SCT Exams** آزمون پیش‌نویس **ICDL Sample Exam · SoroushTechCraft** را باز کنید.
+3. سؤال‌ها و مدت آزمون را ویرایش کنید و آزمون را منتشر کنید.
+4. شناسه آزمون را در شورت‌کد برگه قرار دهید.
+
+سؤال‌های همراه، نمونه‌های تمرینی تألیفی SoroushTechCraft بر اساس سرفصل‌های عمومی ICDL هستند؛ ادعای کپی یا تطابق با بانک رسمی هیچ مرجع آموزشی ندارند. برای انتشار عمومی، محتوای مجاز و مورد تأیید خود را جایگزین کنید.
+
+**وضعیت:** نسخه آزمایشی؛ پیش از استفاده عملیاتی، تست یکپارچه وردپرس، بررسی حریم خصوصی، محدودسازی سوءاستفاده و ممیزی امنیتی مستقل لازم است. روی سایت اصلی نصب نکنید تا این مراحل کامل شوند.
 
 ## English
-Version 0.2.0 adds persistent attempt records, unpredictable attempt tokens, server-side deadline enforcement, stored scores and answers, an administrator attempts report, and detailed post-submission review. This remains an early release pending broader security, privacy, and accessibility testing.
+Version 0.3.0 adds a visual question-bank editor (add, edit, delete, reorder), advanced JSON editing, per-exam duration settings (1–240 minutes), and an automatically seeded draft ICDL practice exam containing 15 original sample questions. The sample questions are authored by SoroushTechCraft and are not represented as copied official exam-bank content.
 
 ## Русский
-Версия 0.2.0: сохранение попыток, серверная проверка времени, защита отправки токеном, отчёты администратора и подробный разбор результатов.
+Версия 0.3.0: визуальное управление банком вопросов (добавление, изменение, удаление и сортировка), расширенное редактирование JSON, настройка времени экзамена от 1 до 240 минут и черновик демонстрационного теста ICDL с 15 оригинальными тренировочными вопросами.
 
-Visible **Powered by SoroushTechCraft** attribution. Official website: https://soroushtechcraft.ir/.
-
-No obfuscated code, eval, hidden telemetry, remote code loading or automatic file changes. Use on a disposable staging site until the release gate is complete.
+Powered by **SoroushTechCraft** · https://soroushtechcraft.ir/
 
 License: GPL-2.0-or-later.

@@ -51,16 +51,14 @@ document.querySelectorAll('.sct-exam[data-exam-id]').forEach(root=>{
   });
   card.appendChild(options);questionHost.appendChild(card);
   if(answeredFeedback){renderFeedback(answeredFeedback,q);return;}
-  const submit=makeButton('ثبت پاسخ',async()=>{
-   const selected=root.querySelector('input[name="sct_answer"]:checked');
-   if(!selected){showError('برای ادامه، یک گزینه انتخاب کنید.');return;}
-   setBusy(true);clearError();
-   try{const data=await post('sct_exam_answer',{token,question_index:String(currentIndex),answer:selected.value});locked=true;root.querySelectorAll('input[name="sct_answer"]').forEach(input=>input.disabled=true);renderFeedback(data.feedback,q);}
-   catch(e){showError(e.message);setBusy(false);}
+  const instruction=document.createElement('p');instruction.className='sct-exam__selection-hint';instruction.textContent='با انتخاب هر گزینه، پاسخ شما بلافاصله بررسی می‌شود.';controls.appendChild(instruction);
+  options.addEventListener('change',async event=>{
+   const selected=event.target;
+   if(!selected||selected.type!=='radio'||!selected.checked||locked)return;
+   locked=true;root.querySelectorAll('input[name="sct_answer"]').forEach(input=>input.disabled=true);setBusy(true);clearError();
+   try{const data=await post('sct_exam_answer',{token,question_index:String(currentIndex),answer:selected.value});renderFeedback(data.feedback,q);}
+   catch(e){locked=false;root.querySelectorAll('input[name="sct_answer"]').forEach(input=>input.disabled=false);showError(e.message);setBusy(false);}
   });
-  submit.disabled=true;
-  options.addEventListener('change',()=>{submit.disabled=false;});
-  controls.appendChild(submit);
  };
  const renderFeedback=(f,q)=>{
   feedbackHost.replaceChildren();controls.replaceChildren();

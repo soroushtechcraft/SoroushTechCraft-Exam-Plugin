@@ -361,6 +361,7 @@ final class SCT_Exam_Plugin {
 
  public function ajax_finish(): void {
   $context=$this->ajax_exam_context(true);
+  if($context['remaining']>0) wp_send_json_error(['message'=>'آزمون هنوز به پایان نرسیده است.'],403);
   wp_send_json_success(['state'=>'result','result'=>$this->complete_attempt($context)]);
  }
 

@@ -82,7 +82,7 @@ document.querySelectorAll('.sct-exam[data-exam-id]').forEach(root=>{
  };
  const renderResult=(r,expired)=>{
   stopTimer();sessionStorage.removeItem(storageKey);workspace.hidden=true;startPanel.hidden=true;resultHost.hidden=false;resultHost.replaceChildren();controls.replaceChildren();
-  const title=document.createElement('h3');title.textContent=expired?'آزمون به دلیل پایان زمان بسته شد':'آزمون به پایان رسید';resultHost.appendChild(title);
+  const title=document.createElement('h3');title.textContent=expired?'آزمون به دلیل پایان زمان بسته شد':'آزمون به پایان رسیده';resultHost.appendChild(title);
   const metrics=document.createElement('div');metrics.className='sct-exam__score-grid';
   const items=[['بدون نمره منفی',r.without_negative_percent+'٪',r.without_negative_score+' از '+r.total],['با نمره منفی',r.negative_percent+'٪',r.negative_score+' از '+r.total]];
   items.forEach(([label,value,score])=>{const box=document.createElement('div');box.className='sct-exam__score-card';const l=document.createElement('span');l.textContent=label;const v=document.createElement('strong');v.textContent=value;const s=document.createElement('small');s.textContent=score;box.append(l,v,s);metrics.appendChild(box);});

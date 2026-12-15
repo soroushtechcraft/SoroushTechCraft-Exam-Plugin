@@ -36,4 +36,10 @@ if(!str_contains($plugin,'ensure_exam_page')||!str_contains($plugin,'wp_insert_p
 if(!str_contains($plugin,'add_shortcode(\'sct_exam\'')) throw new RuntimeException('Exam shortcode is not registered.');
 foreach($questions as $question){if(empty($question['reference'])) throw new RuntimeException('Every sample question must retain its educational reference label.');}
 if(!str_contains((string)file_get_contents(dirname(__DIR__).'/assets/admin.js'),'reference')) throw new RuntimeException('Question reference editor is missing.');
+$frontend=file_get_contents(dirname(__DIR__).'/assets/exam.js');
+$style=file_get_contents(dirname(__DIR__).'/assets/exam.css');
+foreach(['شرکت مجدد در آزمون','sct_exam_answer','sct_exam_next','sct_exam_resume'] as $needle) if(!str_contains((string)$frontend,$needle)) throw new RuntimeException('Missing sequential exam frontend behavior: '.$needle);
+foreach(['without_negative_percent','negative_percent'] as $needle) if(!str_contains($plugin,$needle)) throw new RuntimeException('Missing scoring mode: '.$needle);
+if(!str_contains($plugin,'dir="rtl"')) throw new RuntimeException('Exam output must declare RTL direction.');
+if(!str_contains((string)$style,'.sct-exam__pie')) throw new RuntimeException('Pie chart styling is missing.');
 echo "Plugin baseline checks passed (40 bundled questions).\n";

@@ -3,7 +3,7 @@ Contributors: soroushtechcraft
 Tags: exam, quiz, education, online-test, icdl
 Requires at least: 6.2
 Requires PHP: 8.2
-Stable tag: 0.4.0
+Stable tag: 0.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -11,7 +11,7 @@ Branded online examination tools for educational WordPress websites. Powered by 
 
 == Description ==
 
-Create and publish exams using the SCT Exams post type and [sct_exam id="123"] shortcode. Version 0.4.0 seeds an unpublished ICDL sample exam containing 40 questions. The visual question-bank editor supports adding, editing, removing and reordering questions, advanced JSON editing, and per-exam duration settings.
+Create and publish exams using the SCT Exams post type. Published exams have individual pages under /online-exams/. Use [sct_exam_catalog] to display a filterable exam directory and [sct_exam id="123"] to embed one exam. Version 0.5.0 seeds an unpublished ICDL sample exam containing 40 questions. The visual question-bank editor supports adding, editing, removing and reordering questions, advanced JSON editing, and per-exam duration settings.
 
 Each exam duration is configurable from 1 to 240 minutes and enforced by the server. The sample bank includes source labels and a reference URL. Verify redistribution rights for the referenced material and third-party sources before public use; attribution alone does not grant a license.
 
@@ -29,6 +29,12 @@ This is an early development release. It is not security-certified or approved f
 
 == Frequently Asked Questions ==
 
+= How do I show an exam directory on a page? =
+Create a WordPress page and add [sct_exam_catalog]. Published exams appear as cards; category filters are shown when categories have been assigned.
+
+= Does each exam have its own page? =
+Yes. Publishing an exam creates its public single page under /online-exams/. The page automatically renders the exam interface.
+
 = How do I manage questions? =
 Open an exam under SCT Exams. Use the visual question-bank controls to add, edit, remove or reorder questions. The advanced JSON editor is also available for bulk changes.
 
@@ -43,7 +49,7 @@ No. The current version has no outbound network calls or hidden telemetry.
 
 == Changelog ==
 
-= 0.4.0 =
+= 0.5.0 =
 * Seed a draft ICDL sample exam with 40 questions.
 * Keep source labels and reference URL on bundled questions.
 * Visual question-bank editor: add, edit, delete and reorder questions.

@@ -7,7 +7,7 @@ $required=[
  'current_question',
  'question_order',
  'questions_per_attempt',
- 'ajax_exam_finish',
+ 'ajax_finish',
  'delete_attempts',
  'sct_exam_delete_attempts',
  'ajax_start',

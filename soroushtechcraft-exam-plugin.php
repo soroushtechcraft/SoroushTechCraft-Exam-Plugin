@@ -14,7 +14,7 @@
 defined('ABSPATH') || exit;
 
 final class SCT_Exam_Plugin {
- const VERSION = '0.6.0';
+ const VERSION = '0.7.0';
  const DB_VERSION = '1';
  private string $table = '';
 
@@ -23,6 +23,9 @@ final class SCT_Exam_Plugin {
   $this->table = $wpdb->prefix . 'sct_exam_attempts';
   add_action('init',[$this,'register_type'],10);
   add_action('init',[$this,'seed_sample_exam_on_init'],20);
+  add_action('init',[$this,'migrate_published_exam_pages'],30);
+  add_action('init',[$this,'maybe_flush_rewrites'],99);
+  add_action('transition_post_status',[$this,'sync_exam_page'],10,3);
   add_action('add_meta_boxes',[$this,'meta_box']);
   add_action('save_post_sct_exam',[$this,'save_meta'],10,2);
   add_shortcode('sct_exam',[$this,'shortcode']);
@@ -60,10 +63,12 @@ final class SCT_Exam_Plugin {
   ) {$charset};";
   dbDelta($sql);
   update_option('sct_exam_db_version',self::DB_VERSION,false);
+  self::register_type();
+  flush_rewrite_rules();
  }
 
  private static function seed_sample_exam(): void {
-  if(get_option('sct_exam_sample_seeded_v3')) return;
+  if(get_option('sct_exam_sample_seeded_v4')) return;
   $file=plugin_dir_path(__FILE__).'data/sample-icdl-questions.json';
   $questions=is_readable($file)?json_decode((string)file_get_contents($file),true):null;
   if(!is_array($questions)||count($questions)<1) return;
@@ -71,11 +76,57 @@ final class SCT_Exam_Plugin {
   if(is_wp_error($id)||!$id) return;
   update_post_meta($id,'_sct_duration',20);
   update_post_meta($id,'_sct_questions',wp_json_encode($questions,JSON_UNESCAPED_UNICODE));
-  update_option('sct_exam_sample_seeded_v3',(int)$id,false);
+  update_option('sct_exam_sample_seeded_v4',(int)$id,false);
  }
 
  public function maybe_upgrade(): void {
   if(get_option('sct_exam_db_version')!==self::DB_VERSION) self::activate();
+ }
+
+ public function maybe_flush_rewrites(): void {
+  if(get_option('sct_exam_rewrite_version')!==self::VERSION){flush_rewrite_rules(false);update_option('sct_exam_rewrite_version',self::VERSION,false);}
+ }
+
+ public function migrate_published_exam_pages(): void {
+  if(get_option('sct_exam_page_migration_v1')) return;
+  $ids=get_posts(['post_type'=>'sct_exam','post_status'=>'publish','numberposts'=>200,'fields'=>'ids']);
+  foreach($ids as $id){$post=get_post($id);if($post instanceof WP_Post)$this->ensure_exam_page($post);}
+  update_option('sct_exam_page_migration_v1',1,false);
+ }
+
+ public function sync_exam_page(string $new_status,string $old_status,WP_Post $post): void {
+  if($post->post_type!=='sct_exam'||wp_is_post_revision($post->ID)) return;
+  $page_id=(int)get_post_meta($post->ID,'_sct_public_page_id',true);
+  if($new_status==='publish'){$this->ensure_exam_page($post);return;}
+  if($page_id&&get_post_type($page_id)==='page') wp_update_post(['ID'=>$page_id,'post_status'=>'draft']);
+ }
+
+ private function ensure_exam_parent_page(): int {
+  $saved=(int)get_option('sct_exam_parent_page_id',0);
+  if($saved&&get_post_type($saved)==='page') return $saved;
+  $existing=get_page_by_path('online-exams',OBJECT,'page');
+  if($existing instanceof WP_Post){update_option('sct_exam_parent_page_id',(int)$existing->ID,false);return (int)$existing->ID;}
+  $id=wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>__('Online Exams','soroushtechcraft-exam'),'post_name'=>'online-exams','post_content'=>'[sct_exam_catalog]'],true);
+  if(is_wp_error($id)||!$id) return 0;
+  update_option('sct_exam_parent_page_id',(int)$id,false);
+  return (int)$id;
+ }
+
+ private function ensure_exam_page(WP_Post $exam): int {
+  $parent=$this->ensure_exam_parent_page();
+  if(!$parent) return 0;
+  $page_id=(int)get_post_meta($exam->ID,'_sct_public_page_id',true);
+  $page=['post_type'=>'page','post_status'=>'publish','post_title'=>$exam->post_title,'post_name'=>sanitize_title($exam->post_name),'post_parent'=>$parent,'post_content'=>'[sct_exam id="'.(int)$exam->ID.'"]'];
+  if($page_id&&get_post_type($page_id)==='page'){$page['ID']=$page_id;$saved=wp_update_post($page,true);}else{$saved=wp_insert_post($page,true);}
+  if(is_wp_error($saved)||!$saved) return 0;
+  update_post_meta($exam->ID,'_sct_public_page_id',(int)$saved);
+  return (int)$saved;
+ }
+
+ private function exam_page_url(int $exam_id): string {
+  $page_id=(int)get_post_meta($exam_id,'_sct_public_page_id',true);
+  if($page_id&&get_post_status($page_id)==='publish') return (string)get_permalink($page_id);
+  return (string)get_permalink($exam_id);
  }
 
  public function seed_sample_exam_on_init(): void {
@@ -83,8 +134,8 @@ final class SCT_Exam_Plugin {
  }
 
  public function register_type(): void {
-  register_post_type('sct_exam',['labels'=>['name'=>__('SCT Exams','soroushtechcraft-exam'),'singular_name'=>__('Exam','soroushtechcraft-exam'),'add_new_item'=>__('Add new exam','soroushtechcraft-exam'),'edit_item'=>__('Edit exam','soroushtechcraft-exam'),'all_items'=>__('All exams','soroushtechcraft-exam')],'public'=>true,'publicly_queryable'=>true,'show_ui'=>true,'show_in_menu'=>true,'show_in_rest'=>true,'has_archive'=>'online-exams','rewrite'=>['slug'=>'online-exams','with_front'=>false],'menu_icon'=>'dashicons-welcome-learn-more','supports'=>['title','editor','excerpt'],'capability_type'=>'post','map_meta_cap'=>true]);
-  register_taxonomy('sct_exam_category',['sct_exam'],['labels'=>['name'=>__('Exam categories','soroushtechcraft-exam'),'singular_name'=>__('Exam category','soroushtechcraft-exam'),'add_new_item'=>__('Add exam category','soroushtechcraft-exam')],'public'=>true,'show_ui'=>true,'show_admin_column'=>true,'show_in_rest'=>true,'hierarchical'=>true,'rewrite'=>['slug'=>'exam-category']]);
+  register_post_type('sct_exam',['labels'=>['name'=>__('SCT Exams','soroushtechcraft-exam'),'singular_name'=>__('Exam','soroushtechcraft-exam'),'add_new_item'=>__('Add new exam','soroushtechcraft-exam'),'edit_item'=>__('Edit exam','soroushtechcraft-exam'),'all_items'=>__('All exams','soroushtechcraft-exam')],'public'=>false,'publicly_queryable'=>false,'exclude_from_search'=>true,'show_ui'=>true,'show_in_menu'=>true,'show_in_rest'=>true,'has_archive'=>false,'rewrite'=>false,'menu_icon'=>'dashicons-welcome-learn-more','supports'=>['title','editor','excerpt'],'capability_type'=>'post','map_meta_cap'=>true]);
+  register_taxonomy('sct_exam_category',['sct_exam'],['labels'=>['name'=>__('Exam categories','soroushtechcraft-exam'),'singular_name'=>__('Exam category','soroushtechcraft-exam'),'add_new_item'=>__('Add exam category','soroushtechcraft-exam')],'public'=>false,'show_ui'=>true,'show_admin_column'=>true,'show_in_rest'=>true,'hierarchical'=>true,'rewrite'=>false]);
  }
 
  public function meta_box(): void {
@@ -124,7 +175,7 @@ final class SCT_Exam_Plugin {
    $ans=strtoupper(sanitize_key((string)$row['answer']));
    $q=sanitize_textarea_field((string)$row['question']);
    if($q===''||count($opts)<2||!isset($opts[$ans])) continue;
-   $clean[]=['question'=>$q,'options'=>$opts,'answer'=>$ans,'explanation'=>isset($row['explanation'])?sanitize_textarea_field((string)$row['explanation']):''];
+   $clean[]=['question'=>$q,'options'=>$opts,'answer'=>$ans,'explanation'=>isset($row['explanation'])?sanitize_textarea_field((string)$row['explanation']):'','reference'=>isset($row['reference'])?sanitize_text_field((string)$row['reference']):''];
   }
   update_post_meta($id,'_sct_questions',wp_json_encode($clean,JSON_UNESCAPED_UNICODE));
  }
@@ -160,9 +211,9 @@ final class SCT_Exam_Plugin {
   if($query->have_posts()){
    echo '<div class="sct-catalog__grid">';
    while($query->have_posts()){$query->the_post();$id=get_the_ID();$duration=max(1,min(240,(int)get_post_meta($id,'_sct_duration',true)?:20));$questions=json_decode((string)get_post_meta($id,'_sct_questions',true),true);$count=is_array($questions)?count($questions):0;$description=get_the_excerpt();if($description==='')$description=wp_trim_words(wp_strip_all_tags(get_the_content()),26);$cats=get_the_terms($id,'sct_exam_category');
-    echo '<article class="sct-catalog__card"><div class="sct-catalog__card-top"><span class="sct-catalog__tag">'.esc_html__('ONLINE EXAM','soroushtechcraft-exam').'</span><span class="sct-catalog__brand">SCT</span></div><h3><a href="'.esc_url(get_permalink($id)).'">'.esc_html(get_the_title()).'</a></h3><p>'.esc_html($description).'</p><div class="sct-catalog__meta"><span>'.esc_html(sprintf(_n('%d question','%d questions',$count,'soroushtechcraft-exam'),$count)).'</span><span>'.esc_html(sprintf(_n('%d minute','%d minutes',$duration,'soroushtechcraft-exam'),$duration)).'</span></div>';
+    echo '<article class="sct-catalog__card"><div class="sct-catalog__card-top"><span class="sct-catalog__tag">'.esc_html__('ONLINE EXAM','soroushtechcraft-exam').'</span><span class="sct-catalog__brand">SCT</span></div><h3><a href="'.esc_url($this->exam_page_url($id)).'">'.esc_html(get_the_title()).'</a></h3><p>'.esc_html($description).'</p><div class="sct-catalog__meta"><span>'.esc_html(sprintf(_n('%d question','%d questions',$count,'soroushtechcraft-exam'),$count)).'</span><span>'.esc_html(sprintf(_n('%d minute','%d minutes',$duration,'soroushtechcraft-exam'),$duration)).'</span></div>';
     if(is_array($cats)&&!is_wp_error($cats)){echo '<div class="sct-catalog__terms">';foreach($cats as $cat)echo '<span>'.esc_html($cat->name).'</span>';echo '</div>';}
-    echo '<a class="sct-catalog__start" href="'.esc_url(get_permalink($id)).'">'.esc_html__('View exam & start','soroushtechcraft-exam').' <span aria-hidden="true">←</span></a></article>';
+    echo '<a class="sct-catalog__start" href="'.esc_url($this->exam_page_url($id)).'">'.esc_html__('View exam & start','soroushtechcraft-exam').' <span aria-hidden="true">←</span></a></article>';
    }
    echo '</div>';
   } else echo '<p class="sct-catalog__empty">'.esc_html__('No published exams found. Publish an exam from SCT Exams to display it here.','soroushtechcraft-exam').'</p>';
@@ -183,7 +234,7 @@ final class SCT_Exam_Plugin {
    if(!$attempt) return '<p>'.esc_html__('This result link is invalid or has expired.','soroushtechcraft-exam').'</p>';
    wp_enqueue_style('sct-exam');
    $score=(int)$attempt['score'];$total=(int)$attempt['total_questions'];
-   $savedAnswers=json_decode((string)$attempt['answers_json'],true);if(!is_array($savedAnswers))$savedAnswers=[];$questions=json_decode((string)get_post_meta($id,'_sct_questions',true),true);if(!is_array($questions))$questions=[];$review='';foreach($questions as $i=>$question){$given=(string)($savedAnswers[(string)$i]??'');$correct=(string)($question['answer']??'');$review.='<fieldset><legend>'.esc_html(sprintf(__('Question %d','soroushtechcraft-exam'),$i+1)).'</legend><p>'.esc_html((string)($question['question']??'')).'</p><p>'.esc_html__('Your answer:','soroushtechcraft-exam').' <strong>'.esc_html($given!==''?$given:__('Unanswered','soroushtechcraft-exam')).'</strong> · '.esc_html__('Correct answer:','soroushtechcraft-exam').' <strong>'.esc_html($correct).'</strong></p>';if(!empty($question['explanation']))$review.='<p>'.esc_html((string)$question['explanation']).'</p>';$review.='</fieldset>';}$reviewHtml=$review;return '<section class="sct-exam" dir="auto"><header><div class="sct-exam__eyebrow">SOROUSH TECH CRAFT · EXAM ENGINE</div><h2>'.esc_html(get_the_title($exam)).'</h2></header><div class="sct-exam__result" role="status"><strong>'.esc_html(sprintf(__('Your score: %1$d / %2$d','soroushtechcraft-exam'),$score,$total)).'</strong><p>'.esc_html(sprintf(__('Percentage: %d%%','soroushtechcraft-exam'),(int)round($score/max(1,$total)*100))).'</p></div>'.$reviewHtml.'<footer>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></footer></section>';
+   $savedAnswers=json_decode((string)$attempt['answers_json'],true);if(!is_array($savedAnswers))$savedAnswers=[];$questions=json_decode((string)get_post_meta($id,'_sct_questions',true),true);if(!is_array($questions))$questions=[];$review='';foreach($questions as $i=>$question){$given=(string)($savedAnswers[(string)$i]??'');$correct=(string)($question['answer']??'');$review.='<fieldset><legend>'.esc_html(sprintf(__('Question %d','soroushtechcraft-exam'),$i+1)).'</legend><p>'.esc_html((string)($question['question']??'')).'</p><p>'.esc_html__('Your answer:','soroushtechcraft-exam').' <strong>'.esc_html($given!==''?$given:__('Unanswered','soroushtechcraft-exam')).'</strong> · '.esc_html__('Correct answer:','soroushtechcraft-exam').' <strong>'.esc_html($correct).'</strong></p>';if(!empty($question['explanation']))$review.='<p>'.esc_html((string)$question['explanation']).'</p>';if(!empty($question['reference']))$review.='<p class="sct-exam__reference">'.esc_html__('Question reference:','soroushtechcraft-exam').' '.esc_html((string)$question['reference']).'</p>';$review.='</fieldset>';}$reviewHtml=$review;return '<section class="sct-exam" dir="auto"><header><div class="sct-exam__eyebrow">SOROUSH TECH CRAFT · EXAM ENGINE</div><h2>'.esc_html(get_the_title($exam)).'</h2></header><div class="sct-exam__result" role="status"><strong>'.esc_html(sprintf(__('Your score: %1$d / %2$d','soroushtechcraft-exam'),$score,$total)).'</strong><p>'.esc_html(sprintf(__('Percentage: %d%%','soroushtechcraft-exam'),(int)round($score/max(1,$total)*100))).'</p></div>'.$reviewHtml.'<footer>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></footer></section>';
   }
   $qs=json_decode((string)get_post_meta($id,'_sct_questions',true),true);
   if(!is_array($qs)||!$qs) return '<p>'.esc_html__('No valid questions are available.','soroushtechcraft-exam').'</p>';
@@ -202,6 +253,7 @@ final class SCT_Exam_Plugin {
   foreach($qs as $i=>$q){
    echo '<fieldset><legend>'.esc_html(sprintf(__('Question %d','soroushtechcraft-exam'),$i+1)).'</legend><p>'.esc_html((string)($q['question']??'')).'</p>';
    foreach(($q['options']??[]) as $k=>$v) echo '<label class="sct-exam__option"><input type="radio" name="answers['.esc_attr((string)$i).']" value="'.esc_attr((string)$k).'"> '.esc_html((string)$k).'. '.esc_html((string)$v).'</label>';
+   if(!empty($q['reference'])) echo '<p class="sct-exam__reference"><span>'.esc_html__('Question reference:','soroushtechcraft-exam').'</span> '.esc_html((string)$q['reference']).'</p>';
    echo '</fieldset>';
   }
   echo '<button type="submit">'.esc_html__('Submit exam','soroushtechcraft-exam').'</button></form><footer>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></footer></section>';
@@ -257,4 +309,5 @@ final class SCT_Exam_Plugin {
 }
 
 register_activation_hook(__FILE__,['SCT_Exam_Plugin','activate']);
+register_deactivation_hook(__FILE__,static function(): void {flush_rewrite_rules(false);});
 new SCT_Exam_Plugin();

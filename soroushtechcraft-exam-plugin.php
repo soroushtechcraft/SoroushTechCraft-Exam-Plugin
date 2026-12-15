@@ -72,6 +72,13 @@ final class SCT_Exam_Plugin {
   $file=plugin_dir_path(__FILE__).'data/sample-icdl-questions.json';
   $questions=is_readable($file)?json_decode((string)file_get_contents($file),true):null;
   if(!is_array($questions)||count($questions)<1) return;
+  $legacy_id=(int)get_option('sct_exam_sample_seeded_v3',0);
+  if($legacy_id&&get_post_status($legacy_id)==='draft'){
+   $legacy=json_decode((string)get_post_meta($legacy_id,'_sct_questions',true),true);
+   $same=is_array($legacy)&&count($legacy)===count($questions);
+   if($same){foreach($questions as $i=>$question){if(($legacy[$i]['question']??null)!==($question['question']??null)||($legacy[$i]['options']??null)!==($question['options']??null)||($legacy[$i]['answer']??null)!==($question['answer']??null)){$same=false;break;}}}
+   if($same){update_post_meta($legacy_id,'_sct_questions',wp_json_encode($questions,JSON_UNESCAPED_UNICODE));update_option('sct_exam_sample_seeded_v4',$legacy_id,false);return;}
+  }
   $id=wp_insert_post(['post_type'=>'sct_exam','post_status'=>'draft','post_title'=>__('ICDL Sample Exam · 40 Questions','soroushtechcraft-exam'),'post_content'=>__('40-question sample bank. Review, edit and publish when ready.','soroushtechcraft-exam')],true);
   if(is_wp_error($id)||!$id) return;
   update_post_meta($id,'_sct_duration',20);
@@ -105,7 +112,7 @@ final class SCT_Exam_Plugin {
   $saved=(int)get_option('sct_exam_parent_page_id',0);
   if($saved&&get_post_type($saved)==='page') return $saved;
   $existing=get_page_by_path('online-exams',OBJECT,'page');
-  if($existing instanceof WP_Post){update_option('sct_exam_parent_page_id',(int)$existing->ID,false);return (int)$existing->ID;}
+  if($existing instanceof WP_Post){if(!has_shortcode((string)$existing->post_content,'sct_exam_catalog')) wp_update_post(['ID'=>$existing->ID,'post_content'=>rtrim((string)$existing->post_content)."\n\n[sct_exam_catalog]"]);update_option('sct_exam_parent_page_id',(int)$existing->ID,false);return (int)$existing->ID;}
   $id=wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>__('Online Exams','soroushtechcraft-exam'),'post_name'=>'online-exams','post_content'=>'[sct_exam_catalog]'],true);
   if(is_wp_error($id)||!$id) return 0;
   update_option('sct_exam_parent_page_id',(int)$id,false);
@@ -114,11 +121,12 @@ final class SCT_Exam_Plugin {
 
  private function ensure_exam_page(WP_Post $exam): int {
   $parent=$this->ensure_exam_parent_page();
-  if(!$parent) return 0;
+  if(!$parent){update_post_meta($exam->ID,'_sct_page_generation_error',__('Could not create or locate the Online Exams parent page.','soroushtechcraft-exam'));return 0;}
   $page_id=(int)get_post_meta($exam->ID,'_sct_public_page_id',true);
   $page=['post_type'=>'page','post_status'=>'publish','post_title'=>$exam->post_title,'post_name'=>sanitize_title($exam->post_name),'post_parent'=>$parent,'post_content'=>'[sct_exam id="'.(int)$exam->ID.'"]'];
   if($page_id&&get_post_type($page_id)==='page'){$page['ID']=$page_id;$saved=wp_update_post($page,true);}else{$saved=wp_insert_post($page,true);}
-  if(is_wp_error($saved)||!$saved) return 0;
+  if(is_wp_error($saved)||!$saved){update_post_meta($exam->ID,'_sct_page_generation_error',is_wp_error($saved)?$saved->get_error_message():__('WordPress returned an empty page ID.','soroushtechcraft-exam'));return 0;}
+  delete_post_meta($exam->ID,'_sct_page_generation_error');
   update_post_meta($exam->ID,'_sct_public_page_id',(int)$saved);
   return (int)$saved;
  }
@@ -147,7 +155,11 @@ final class SCT_Exam_Plugin {
   $duration=max(1,min(240,(int)get_post_meta($post->ID,'_sct_duration',true)?:20));
   $json=get_post_meta($post->ID,'_sct_questions',true);
   if(!$json) $json='[]';
-  echo '<div class="sct-admin-wrap"><div class="sct-admin-toolbar"><label><strong>'.esc_html__('Duration (minutes)','soroushtechcraft-exam').'</strong> <input type="number" min="1" max="240" name="sct_duration" value="'.esc_attr((string)$duration).'"></label><span>'.esc_html__('Server-enforced duration · 1–240 minutes','soroushtechcraft-exam').'</span></div>';
+  echo '<div class="sct-admin-wrap">';
+  $public_page=(int)get_post_meta($post->ID,'_sct_public_page_id',true);$page_error=(string)get_post_meta($post->ID,'_sct_page_generation_error',true);
+  if($public_page&&get_post_status($public_page)==='publish') echo '<p class="notice notice-success inline"><a href="'.esc_url(get_permalink($public_page)).'" target="_blank" rel="noopener noreferrer">'.esc_html__('Open public exam page','soroushtechcraft-exam').'</a></p>';
+  elseif($page_error!=='') echo '<p class="notice notice-error inline">'.esc_html__('Exam page creation failed: ','soroushtechcraft-exam').esc_html($page_error).'</p>';
+  echo '<div class="sct-admin-toolbar"><label><strong>'.esc_html__('Duration (minutes)','soroushtechcraft-exam').'</strong> <input type="number" min="1" max="240" name="sct_duration" value="'.esc_attr((string)$duration).'"></label><span>'.esc_html__('Server-enforced duration · 1–240 minutes','soroushtechcraft-exam').'</span></div>';
   echo '<div class="sct-question-toolbar"><strong>'.esc_html__('Question bank','soroushtechcraft-exam').'</strong><button type="button" class="button button-primary" id="sct-add-question">+ '.esc_html__('Add question','soroushtechcraft-exam').'</button></div><div id="sct-question-list" data-empty="'.esc_attr__('No questions yet. Add your first question.','soroushtechcraft-exam').'"></div>';
   echo '<details class="sct-json-editor"><summary>'.esc_html__('Advanced: edit question JSON','soroushtechcraft-exam').'</summary><textarea class="widefat code" rows="14" id="sct_questions" name="sct_questions">'.esc_textarea($json).'</textarea><p class="description">'.esc_html__('The visual editor and JSON are synchronized when the post is saved.','soroushtechcraft-exam').'</p></details>';
   echo '<p class="description">'.esc_html__('Each question supports two to four options, one correct answer and an explanation. Add, edit, reorder or remove questions here.','soroushtechcraft-exam').'</p><p>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></p></div>';

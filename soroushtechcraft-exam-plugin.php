@@ -3,7 +3,7 @@
  * Plugin Name: SoroushTechCraft Exam
  * Plugin URI: https://soroushtechcraft.ir/
  * Description: Branded online exams for educational WordPress websites.
- * Version: 0.6.0
+ * Version: 0.8.0
  * Requires at least: 6.2
  * Requires PHP: 8.2
  * Author: SoroushTechCraft
@@ -14,8 +14,8 @@
 defined('ABSPATH') || exit;
 
 final class SCT_Exam_Plugin {
- const VERSION = '0.7.0';
- const DB_VERSION = '1';
+ const VERSION = '0.8.0';
+ const DB_VERSION = '2';
  private string $table = '';
 
  public function __construct() {
@@ -32,8 +32,16 @@ final class SCT_Exam_Plugin {
   add_shortcode('sct_exam_catalog',[$this,'catalog_shortcode']);
   add_filter('the_content',[$this,'single_exam_content'],20);
   add_action('wp_enqueue_scripts',[$this,'assets']);
-  add_action('admin_post_sct_exam_submit',[$this,'submit']);
-  add_action('admin_post_nopriv_sct_exam_submit',[$this,'submit']);
+  add_action('wp_ajax_sct_exam_start',[$this,'ajax_start']);
+  add_action('wp_ajax_nopriv_sct_exam_start',[$this,'ajax_start']);
+  add_action('wp_ajax_sct_exam_resume',[$this,'ajax_resume']);
+  add_action('wp_ajax_nopriv_sct_exam_resume',[$this,'ajax_resume']);
+  add_action('wp_ajax_sct_exam_answer',[$this,'ajax_answer']);
+  add_action('wp_ajax_nopriv_sct_exam_answer',[$this,'ajax_answer']);
+  add_action('wp_ajax_sct_exam_next',[$this,'ajax_next']);
+  add_action('wp_ajax_nopriv_sct_exam_next',[$this,'ajax_next']);
+  add_action('wp_ajax_sct_exam_finish',[$this,'ajax_finish']);
+  add_action('wp_ajax_nopriv_sct_exam_finish',[$this,'ajax_finish']);
   add_action('admin_menu',[$this,'admin_menu']);
   add_action('admin_enqueue_scripts',[$this,'admin_assets']);
   add_action('plugins_loaded',[$this,'maybe_upgrade']);
@@ -54,6 +62,7 @@ final class SCT_Exam_Plugin {
    expires_at datetime NOT NULL,
    score smallint(5) unsigned DEFAULT NULL,
    total_questions smallint(5) unsigned NOT NULL,
+   current_question smallint(5) unsigned NOT NULL DEFAULT 0,
    answers_json longtext DEFAULT NULL,
    status varchar(20) NOT NULL DEFAULT 'in_progress',
    PRIMARY KEY  (id),
@@ -195,6 +204,7 @@ final class SCT_Exam_Plugin {
  public function assets(): void {
   wp_register_style('sct-exam',plugin_dir_url(__FILE__).'assets/exam.css',[],self::VERSION);
   wp_register_script('sct-exam',plugin_dir_url(__FILE__).'assets/exam.js',[],self::VERSION,true);
+  wp_localize_script('sct-exam','SCTExam',['ajaxUrl'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('sct_exam_frontend'),'strings'=>['start'=>'شروع آزمون','starting'=>'در حال آماده‌سازی آزمون…','next'=>'سؤال بعدی','finish'=>'مشاهده نتیجه','retry'=>'شرکت مجدد در آزمون','correct'=>'پاسخ شما صحیح است.','incorrect'=>'پاسخ شما نادرست است.','time'=>'زمان باقی‌مانده','question'=>'سؤال','of'=>'از','answer'=>'ثبت پاسخ','loading'=>'در حال بررسی پاسخ…','expired'=>'زمان آزمون به پایان رسید.']]);
  }
 
  public function single_exam_content(string $content): string {
@@ -239,37 +249,133 @@ final class SCT_Exam_Plugin {
   $id=absint($a['id']);
   $exam=get_post($id);
   if(!$exam||$exam->post_type!=='sct_exam'||$exam->post_status!=='publish') return '';
-  global $wpdb;
-  $resultToken=isset($_GET['sct_result'])&&is_string($_GET['sct_result'])?sanitize_text_field(wp_unslash($_GET['sct_result'])):'';
-  if($resultToken!==''){
-   $attempt=$wpdb->get_row($wpdb->prepare("SELECT score,total_questions,submitted_at,answers_json FROM {$this->table} WHERE result_hash=%s AND exam_id=%d AND status='submitted' LIMIT 1",hash('sha256',$resultToken),$id),ARRAY_A);
-   if(!$attempt) return '<p>'.esc_html__('This result link is invalid or has expired.','soroushtechcraft-exam').'</p>';
-   wp_enqueue_style('sct-exam');
-   $score=(int)$attempt['score'];$total=(int)$attempt['total_questions'];
-   $savedAnswers=json_decode((string)$attempt['answers_json'],true);if(!is_array($savedAnswers))$savedAnswers=[];$questions=json_decode((string)get_post_meta($id,'_sct_questions',true),true);if(!is_array($questions))$questions=[];$review='';foreach($questions as $i=>$question){$given=(string)($savedAnswers[(string)$i]??'');$correct=(string)($question['answer']??'');$review.='<fieldset><legend>'.esc_html(sprintf(__('Question %d','soroushtechcraft-exam'),$i+1)).'</legend><p>'.esc_html((string)($question['question']??'')).'</p><p>'.esc_html__('Your answer:','soroushtechcraft-exam').' <strong>'.esc_html($given!==''?$given:__('Unanswered','soroushtechcraft-exam')).'</strong> · '.esc_html__('Correct answer:','soroushtechcraft-exam').' <strong>'.esc_html($correct).'</strong></p>';if(!empty($question['explanation']))$review.='<p>'.esc_html((string)$question['explanation']).'</p>';if(!empty($question['reference']))$review.='<p class="sct-exam__reference">'.esc_html__('Question reference:','soroushtechcraft-exam').' '.esc_html((string)$question['reference']).'</p>';$review.='</fieldset>';}$reviewHtml=$review;return '<section class="sct-exam" dir="auto"><header><div class="sct-exam__eyebrow">SOROUSH TECH CRAFT · EXAM ENGINE</div><h2>'.esc_html(get_the_title($exam)).'</h2></header><div class="sct-exam__result" role="status"><strong>'.esc_html(sprintf(__('Your score: %1$d / %2$d','soroushtechcraft-exam'),$score,$total)).'</strong><p>'.esc_html(sprintf(__('Percentage: %d%%','soroushtechcraft-exam'),(int)round($score/max(1,$total)*100))).'</p></div>'.$reviewHtml.'<footer>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></footer></section>';
-  }
-  $qs=json_decode((string)get_post_meta($id,'_sct_questions',true),true);
-  if(!is_array($qs)||!$qs) return '<p>'.esc_html__('No valid questions are available.','soroushtechcraft-exam').'</p>';
-  wp_enqueue_style('sct-exam');wp_enqueue_script('sct-exam');
+  $questions=json_decode((string)get_post_meta($id,'_sct_questions',true),true);
+  if(!is_array($questions)||!$questions) return '<p>'.esc_html__('No valid questions are available.','soroushtechcraft-exam').'</p>';
+  wp_enqueue_style('sct-exam');
+  wp_enqueue_script('sct-exam');
   $duration=max(1,min(240,(int)get_post_meta($id,'_sct_duration',true)?:20));
-  $rawToken=bin2hex(random_bytes(32));
+  ob_start();
+  echo '<section class="sct-exam" dir="rtl" lang="fa" data-exam-id="'.esc_attr((string)$id).'" data-duration="'.esc_attr((string)($duration*60)).'" data-total="'.esc_attr((string)count($questions)).'">';
+  echo '<header><div class="sct-exam__eyebrow">SOROUSH TECH CRAFT · EXAM ENGINE</div><h2>'.esc_html(get_the_title($exam)).'</h2><p class="sct-exam__intro">آزمون شامل '.esc_html((string)count($questions)).' سؤال است و '.esc_html((string)$duration).' دقیقه زمان دارد. پاسخ هر سؤال بلافاصله بررسی می‌شود و پس از مشاهده بازخورد می‌توانید به سؤال بعدی بروید. بازگشت به سؤال قبلی امکان‌پذیر نیست.</p></header>';
+  echo '<div class="sct-exam__start" data-sct-start-panel><p>با انتخاب دکمه زیر، زمان آزمون و ثبت پاسخ‌ها آغاز می‌شود.</p><button type="button" data-sct-start>شروع آزمون</button></div>';
+  echo '<div class="sct-exam__workspace" data-sct-workspace hidden><div class="sct-exam__status"><span class="sct-exam__timer">'.esc_html__('Time left','soroushtechcraft-exam').' <strong data-sct-timer>--:--</strong></span><span class="sct-exam__progress" data-sct-progress></span></div><div data-sct-question></div><div data-sct-feedback aria-live="polite"></div><div class="sct-exam__controls" data-sct-controls></div></div>';
+  echo '<div class="sct-exam__result-view" data-sct-result hidden></div><div class="sct-exam__error" data-sct-error role="alert" hidden></div>';
+  echo '<footer>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></footer></section>';
+  return (string)ob_get_clean();
+ }
+
+ private function ajax_exam_context(): array {
+  check_ajax_referer('sct_exam_frontend','nonce');
+  $exam_id=isset($_POST['exam_id'])?absint($_POST['exam_id']):0;
+  $token=isset($_POST['token'])&&is_string($_POST['token'])?sanitize_text_field(wp_unslash($_POST['token'])):'';
+  if(!$exam_id||!preg_match('/^[a-f0-9]{64}$/',$token)) wp_send_json_error(['message'=>'درخواست آزمون معتبر نیست.'],403);
+  $exam=get_post($exam_id);
+  if(!$exam||$exam->post_type!=='sct_exam'||$exam->post_status!=='publish') wp_send_json_error(['message'=>'این آزمون در دسترس نیست.'],404);
+  global $wpdb;
+  $attempt=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$this->table} WHERE exam_id=%d AND attempt_hash=%s AND status='in_progress' LIMIT 1",$exam_id,hash('sha256',$token)),ARRAY_A);
+  if(!$attempt) wp_send_json_error(['message'=>'این تلاش معتبر نیست یا قبلاً پایان یافته است.'],403);
+  $expires=strtotime((string)$attempt['expires_at'].' UTC');
+  if($expires===false||time()>$expires+5){
+   $wpdb->update($this->table,['status'=>'expired'],['id'=>(int)$attempt['id'],'status'=>'in_progress'],['%s'],['%d','%s']);
+   wp_send_json_error(['message'=>'زمان آزمون به پایان رسیده است.'],410);
+  }
+  $questions=json_decode((string)get_post_meta($exam_id,'_sct_questions',true),true);
+  if(!is_array($questions)||!$questions) wp_send_json_error(['message'=>'بانک سؤال معتبر نیست.'],500);
+  $answers=json_decode((string)($attempt['answers_json']??''),true);
+  if(!is_array($answers)) $answers=[];
+  return ['exam_id'=>$exam_id,'token'=>$token,'exam'=>$exam,'attempt'=>$attempt,'questions'=>$questions,'answers'=>$answers,'remaining'=>max(0,$expires-time())];
+ }
+
+ private function ajax_question_payload(array $context,int $index): array {
+  $q=$context['questions'][$index]??null;
+  if(!is_array($q)) return [];
+  return ['index'=>$index,'total'=>count($context['questions']),'question'=>(string)($q['question']??''),'options'=>array_map(static fn($v)=> (string)$v,(array)($q['options']??[])),'reference'=>(string)($q['reference']??''),'remaining'=>$context['remaining']];
+ }
+
+ private function ajax_answer_feedback(array $context,int $index,string $given): array {
+  $q=$context['questions'][$index]??[];
+  $key=(string)($q['answer']??'');
+  return ['correct'=>($given!==''&&hash_equals($key,$given)),'selected'=>$given,'correct_key'=>$key,'correct_label'=>(string)(($q['options']??[])[$key]??$key),'explanation'=>(string)($q['explanation']??''),'reference'=>(string)($q['reference']??'')];
+ }
+
+ public function ajax_start(): void {
+  check_ajax_referer('sct_exam_frontend','nonce');
+  $id=isset($_POST['exam_id'])?absint($_POST['exam_id']):0;
+  $exam=get_post($id);
+  if(!$exam||$exam->post_type!=='sct_exam'||$exam->post_status!=='publish') wp_send_json_error(['message'=>'این آزمون در دسترس نیست.'],404);
+  $questions=json_decode((string)get_post_meta($id,'_sct_questions',true),true);
+  if(!is_array($questions)||!$questions) wp_send_json_error(['message'=>'بانک سؤال معتبر نیست.'],500);
+  $duration=max(1,min(240,(int)get_post_meta($id,'_sct_duration',true)?:20));
+  $token=bin2hex(random_bytes(32));
   $started=current_time('mysql',true);
   $expires=gmdate('Y-m-d H:i:s',time()+($duration*60));
-  $wpdb->insert($this->table,['exam_id'=>$id,'attempt_hash'=>hash('sha256',$rawToken),'started_at'=>$started,'expires_at'=>$expires,'total_questions'=>count($qs),'status'=>'in_progress'],['%d','%s','%s','%s','%d','%s']);
-  if(!$wpdb->insert_id) return '<p>'.esc_html__('Unable to start this exam. Please try again.','soroushtechcraft-exam').'</p>';
-  $attemptId=(int)$wpdb->insert_id;
-  ob_start();
-  echo '<section class="sct-exam" dir="auto" data-duration="'.esc_attr((string)($duration*60)).'"><header><div class="sct-exam__eyebrow">SOROUSH TECH CRAFT · EXAM ENGINE</div><h2>'.esc_html(get_the_title($exam)).'</h2><div class="sct-exam__timer">Time left <strong data-sct-timer></strong></div></header>';
-  echo '<form method="post" class="sct-exam__form" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="sct_exam_submit"><input type="hidden" name="exam_id" value="'.esc_attr((string)$id).'"><input type="hidden" name="attempt_id" value="'.esc_attr((string)$attemptId).'"><input type="hidden" name="attempt_token" value="'.esc_attr($rawToken).'">';
-  wp_nonce_field('sct_exam_submit_'.$id,'sct_exam_nonce');
-  foreach($qs as $i=>$q){
-   echo '<fieldset><legend>'.esc_html(sprintf(__('Question %d','soroushtechcraft-exam'),$i+1)).'</legend><p>'.esc_html((string)($q['question']??'')).'</p>';
-   foreach(($q['options']??[]) as $k=>$v) echo '<label class="sct-exam__option"><input type="radio" name="answers['.esc_attr((string)$i).']" value="'.esc_attr((string)$k).'"> '.esc_html((string)$k).'. '.esc_html((string)$v).'</label>';
-   if(!empty($q['reference'])) echo '<p class="sct-exam__reference"><span>'.esc_html__('Question reference:','soroushtechcraft-exam').'</span> '.esc_html((string)$q['reference']).'</p>';
-   echo '</fieldset>';
+  global $wpdb;
+  $inserted=$wpdb->insert($this->table,['exam_id'=>$id,'attempt_hash'=>hash('sha256',$token),'started_at'=>$started,'expires_at'=>$expires,'total_questions'=>count($questions),'current_question'=>0,'status'=>'in_progress'],['%d','%s','%s','%s','%d','%d','%s']);
+  if(!$inserted) wp_send_json_error(['message'=>'ایجاد تلاش آزمون ناموفق بود. دوباره تلاش کنید.'],500);
+  $context=['questions'=>$questions,'remaining'=>$duration*60];
+  wp_send_json_success(['token'=>$token,'question'=>$this->ajax_question_payload($context,0),'remaining'=>$duration*60]);
+ }
+
+ public function ajax_resume(): void {
+  $context=$this->ajax_exam_context();
+  $index=(int)$context['attempt']['current_question'];
+  if(isset($context['answers'][(string)$index])){
+   $given=(string)$context['answers'][(string)$index];
+   wp_send_json_success(['state'=>'answered','question'=>$this->ajax_question_payload($context,$index),'feedback'=>$this->ajax_answer_feedback($context,$index,$given),'remaining'=>$context['remaining']]);
   }
-  echo '<button type="submit">'.esc_html__('Submit exam','soroushtechcraft-exam').'</button></form><footer>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></footer></section>';
-  return (string)ob_get_clean();
+  wp_send_json_success(['state'=>'question','question'=>$this->ajax_question_payload($context,$index),'remaining'=>$context['remaining']]);
+ }
+
+ public function ajax_answer(): void {
+  $context=$this->ajax_exam_context();
+  $index=isset($_POST['question_index'])?absint($_POST['question_index']):-1;
+  $current=(int)$context['attempt']['current_question'];
+  if($index!==$current||isset($context['answers'][(string)$index])) wp_send_json_error(['message'=>'این سؤال قبلاً پاسخ داده شده یا ترتیب آزمون معتبر نیست.'],409);
+  $q=$context['questions'][$index]??null;
+  $given=isset($_POST['answer'])&&is_string($_POST['answer'])?strtoupper(sanitize_key(wp_unslash($_POST['answer']))):'';
+  if(!is_array($q)||!isset(($q['options']??[])[$given])) wp_send_json_error(['message'=>'یک گزینه معتبر انتخاب کنید.'],422);
+  $context['answers'][(string)$index]=$given;
+  global $wpdb;
+  $updated=$wpdb->update($this->table,['answers_json'=>wp_json_encode($context['answers'],JSON_UNESCAPED_UNICODE)],['id'=>(int)$context['attempt']['id'],'status'=>'in_progress','current_question'=>$current],['%s'],['%d','%s','%d']);
+  if($updated!==1) wp_send_json_error(['message'=>'ثبت پاسخ انجام نشد؛ وضعیت آزمون تغییر کرده است.'],409);
+  wp_send_json_success(['feedback'=>$this->ajax_answer_feedback($context,$index,$given),'remaining'=>$context['remaining']]);
+ }
+
+ public function ajax_next(): void {
+  $context=$this->ajax_exam_context();
+  $current=(int)$context['attempt']['current_question'];
+  if(!isset($context['answers'][(string)$current])) wp_send_json_error(['message'=>'ابتدا باید به سؤال جاری پاسخ دهید.'],409);
+  $next=$current+1;
+  if($next>=count($context['questions'])){
+   wp_send_json_success(['state'=>'result','result'=>$this->complete_attempt($context)]);
+  }
+  global $wpdb;
+  $updated=$wpdb->update($this->table,['current_question'=>$next],['id'=>(int)$context['attempt']['id'],'status'=>'in_progress','current_question'=>$current],['%d'],['%d','%s','%d']);
+  if($updated!==1) wp_send_json_error(['message'=>'جابجایی به سؤال بعدی ممکن نشد. صفحه را تازه‌سازی کنید.'],409);
+  $context['attempt']['current_question']=$next;
+  wp_send_json_success(['state'=>'question','question'=>$this->ajax_question_payload($context,$next)]);
+ }
+
+ public function ajax_finish(): void {
+  $context=$this->ajax_exam_context();
+  wp_send_json_success(['state'=>'result','result'=>$this->complete_attempt($context)]);
+ }
+
+ private function complete_attempt(array $context): array {
+  $questions=$context['questions'];$answers=$context['answers'];$correct=0;$wrong=0;$unanswered=0;$penalty=0.0;
+  foreach($questions as $i=>$q){
+   $given=(string)($answers[(string)$i]??'');
+   if($given===''){$unanswered++;continue;}
+   if(hash_equals((string)($q['answer']??''),$given)){$correct++;continue;}
+   $wrong++;$optionCount=max(2,count((array)($q['options']??[])));$penalty+=1/($optionCount-1);
+  }
+  $total=count($questions);
+  $negativeScore=max(0.0,$correct-$penalty);
+  $withoutPercent=round(($correct/max(1,$total))*100,2);
+  $withPercent=round(($negativeScore/max(1,$total))*100,2);
+  global $wpdb;
+  $wpdb->update($this->table,['submitted_at'=>current_time('mysql',true),'score'=>$correct,'answers_json'=>wp_json_encode($answers,JSON_UNESCAPED_UNICODE),'status'=>'submitted'],['id'=>(int)$context['attempt']['id'],'status'=>'in_progress'],['%s','%d','%s','%s'],['%d','%s']);
+  return ['total'=>$total,'correct'=>$correct,'wrong'=>$wrong,'unanswered'=>$unanswered,'negative_score'=>round($negativeScore,2),'without_negative_score'=>$correct,'negative_percent'=>$withPercent,'without_negative_percent'=>$withoutPercent,'penalty'=>round($penalty,2)];
  }
 
  public function submit(): void {

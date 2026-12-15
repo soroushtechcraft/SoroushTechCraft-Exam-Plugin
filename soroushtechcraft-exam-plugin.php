@@ -3,7 +3,7 @@
  * Plugin Name: SoroushTechCraft Exam
  * Plugin URI: https://soroushtechcraft.ir/
  * Description: Branded online exams for educational WordPress websites.
- * Version: 0.2.0
+ * Version: 0.3.0
  * Requires at least: 6.2
  * Requires PHP: 8.2
  * Author: SoroushTechCraft
@@ -14,7 +14,7 @@
 defined('ABSPATH') || exit;
 
 final class SCT_Exam_Plugin {
- const VERSION = '0.2.0';
+ const VERSION = '0.3.0';
  const DB_VERSION = '1';
  private string $table = '';
 

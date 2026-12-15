@@ -1,3 +1,11 @@
+# Changelog
+
+## 0.9.1
+- Corrected the per-attempt progress counter to use the randomized selected question set rather than the full question bank.
+- Made participant display names optional; no account, registration or student identifier is required.
+- Added administrator-editable participant names and labels for each individual attempt, protected by capability checks and per-attempt nonces.
+- Centered the final exam-completion heading above the score cards and chart.
+
 ## 0.9.0
 - Compact question cards, reduced option spacing and typography, and added a bounded scroll area for long question/option content.
 - Expanded the bundled ICDL-oriented question bank from 40 to 80 items; each attempt randomly selects the configured number (default 40) and shuffles its order. The selected order is persisted server-side for refresh/resume consistency.

@@ -1,0 +1,182 @@
+[
+  {
+    "question": "کدام‌یک از گزینه‌های زیر نمونه‌ای از سیستم‌عامل است؟",
+    "options": {
+      "A": "Microsoft Word",
+      "B": "Windows 11",
+      "C": "Google Chrome",
+      "D": "Adobe Reader"
+    },
+    "answer": "B",
+    "explanation": "Windows یک سیستم‌عامل است؛ Word و Chrome نرم‌افزار کاربردی هستند.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "وظیفه اصلی RAM در رایانه چیست؟",
+    "options": {
+      "A": "ذخیره‌سازی دائمی فایل‌ها",
+      "B": "پردازش تصویر چاپگر",
+      "C": "نگهداری موقت داده‌ها و برنامه‌های در حال اجرا",
+      "D": "اتصال رایانه به اینترنت"
+    },
+    "answer": "C",
+    "explanation": "RAM حافظه موقت و فرّار مورد استفاده هنگام اجرای برنامه‌هاست.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "کدام پسوند معمولاً برای فایل‌های کتابخانه کاری Excel استفاده می‌شود؟",
+    "options": {
+      "A": ".xlsx",
+      "B": ".pptx",
+      "C": ".docx",
+      "D": ".accdb"
+    },
+    "answer": "A",
+    "explanation": "پسوند رایج فایل‌های جدید Excel برابر xlsx است.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "در Word برای ذخیره سریع سند از کدام میانبر استفاده می‌شود؟",
+    "options": {
+      "A": "Ctrl + P",
+      "B": "Ctrl + S",
+      "C": "Ctrl + X",
+      "D": "Ctrl + F"
+    },
+    "answer": "B",
+    "explanation": "Ctrl+S فرمان ذخیره سند است.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "کدام گزینه برای ایجاد اسلاید جدید در PowerPoint کاربرد دارد؟",
+    "options": {
+      "A": "Ctrl + M",
+      "B": "Ctrl + N",
+      "C": "Ctrl + D",
+      "D": "Alt + F4"
+    },
+    "answer": "A",
+    "explanation": "Ctrl+M یک اسلاید جدید درج می‌کند.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "در Excel فرمول‌ها معمولاً با کدام نماد آغاز می‌شوند؟",
+    "options": {
+      "A": "#",
+      "B": "@",
+      "C": "=",
+      "D": "&"
+    },
+    "answer": "C",
+    "explanation": "فرمول در سلول Excel با علامت مساوی آغاز می‌شود.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "کدام تابع Excel مجموع مقادیر یک محدوده را محاسبه می‌کند؟",
+    "options": {
+      "A": "AVERAGE",
+      "B": "COUNT",
+      "C": "MAX",
+      "D": "SUM"
+    },
+    "answer": "D",
+    "explanation": "تابع SUM برای جمع‌زدن مقادیر به کار می‌رود.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "برای مرتب‌سازی داده‌ها در Excel از کدام قابلیت استفاده می‌شود؟",
+    "options": {
+      "A": "Sort",
+      "B": "Track Changes",
+      "C": "Slide Master",
+      "D": "Mail Merge"
+    },
+    "answer": "A",
+    "explanation": "Sort داده‌ها را بر اساس معیار انتخابی مرتب می‌کند.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "کدام مورد یک مرورگر وب محسوب می‌شود؟",
+    "options": {
+      "A": "Microsoft Access",
+      "B": "Mozilla Firefox",
+      "C": "Windows Explorer",
+      "D": "PowerPoint"
+    },
+    "answer": "B",
+    "explanation": "Firefox نرم‌افزار مرور وب است.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "HTTPS نسبت به HTTP چه مزیت مهمی دارد؟",
+    "options": {
+      "A": "حذف نیاز به اینترنت",
+      "B": "افزایش ظرفیت هارددیسک",
+      "C": "رمزنگاری ارتباط با استفاده از TLS",
+      "D": "جلوگیری قطعی از همه بدافزارها"
+    },
+    "answer": "C",
+    "explanation": "HTTPS ارتباط را با TLS رمزنگاری می‌کند؛ اما امنیت کامل وب‌سایت را تضمین نمی‌کند.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "کدام رمز عبور از نظر اصول امنیتی مناسب‌تر است؟",
+    "options": {
+      "A": "12345678",
+      "B": "password",
+      "C": "نام و سال تولد",
+      "D": "عبارت طولانی و یکتای غیرقابل‌حدس"
+    },
+    "answer": "D",
+    "explanation": "طول مناسب، یکتایی و غیرقابل‌حدس بودن مهم‌اند؛ استفاده از password manager توصیه می‌شود.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "در Windows حذف معمولی یک فایل با کلید Delete معمولاً چه می‌کند؟",
+    "options": {
+      "A": "فایل را به Recycle Bin منتقل می‌کند",
+      "B": "فایل را رمزنگاری می‌کند",
+      "C": "فایل را ایمیل می‌کند",
+      "D": "نام فایل را تغییر می‌دهد"
+    },
+    "answer": "A",
+    "explanation": "در حالت عادی فایل به سطل بازیافت منتقل می‌شود؛ Shift+Delete رفتار متفاوتی دارد.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "در پایگاه داده رابطه‌ای، هر رکورد معمولاً چه چیزی را نمایش می‌دهد؟",
+    "options": {
+      "A": "یک ستون",
+      "B": "یک سطر از داده‌های مرتبط",
+      "C": "یک نوع فونت",
+      "D": "یک فرمول محاسباتی"
+    },
+    "answer": "B",
+    "explanation": "رکورد معمولاً یک سطر/نمونه از موجودیت را نمایش می‌دهد.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "در Access، کلید اصلی (Primary Key) چه کاربردی دارد؟",
+    "options": {
+      "A": "زیباسازی فرم",
+      "B": "چاپ گزارش",
+      "C": "شناسایی یکتای هر رکورد",
+      "D": "تغییر رنگ جدول"
+    },
+    "answer": "C",
+    "explanation": "کلید اصلی هر رکورد را به‌صورت یکتا مشخص می‌کند.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  },
+  {
+    "question": "برای ارسال یک فایل به‌صورت پیوست ایمیل معمولاً از کدام قابلیت استفاده می‌شود؟",
+    "options": {
+      "A": "Attachment",
+      "B": "Refresh",
+      "C": "Bookmark",
+      "D": "History"
+    },
+    "answer": "A",
+    "explanation": "Attachment فایل را به پیام ایمیل پیوست می‌کند.",
+    "source": "SoroushTechCraft · Original ICDL practice"
+  }
+]

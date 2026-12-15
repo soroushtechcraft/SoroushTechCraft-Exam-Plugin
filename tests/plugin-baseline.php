@@ -21,8 +21,9 @@ $forbidden=['eval(','base64_decode(','gzinflate(','shell_exec(','exec(','system(
 foreach($forbidden as $needle) if(str_contains($plugin,$needle)) throw new RuntimeException('Forbidden dynamic/system execution pattern detected: '.$needle);
 $sample=file_get_contents(dirname(__DIR__).'/data/sample-icdl-questions.json');
 $questions=json_decode((string)$sample,true);
-if(!is_array($questions)||count($questions)!==15) throw new RuntimeException('Expected 15 bundled ICDL sample questions.');
+if(!is_array($questions)||count($questions)!==40) throw new RuntimeException('Expected exactly 40 bundled ICDL sample questions.');
 foreach($questions as $question){if(empty($question['question'])||empty($question['options'])||!isset($question['answer'],$question['options'][$question['answer']])) throw new RuntimeException('Invalid sample question structure.');}
 $admin=file_get_contents(dirname(__DIR__).'/assets/admin.js');
 foreach(['sct-add-question','Remove','Correct answer'] as $needle) if(!str_contains((string)$admin,$needle)) throw new RuntimeException('Missing visual editor control: '.$needle);
-echo "Plugin baseline checks passed.\n";
+if(!str_contains($plugin,"const VERSION = '0.4.0';")) throw new RuntimeException('Plugin version was not bumped.');
+echo "Plugin baseline checks passed (40 bundled questions).\n";

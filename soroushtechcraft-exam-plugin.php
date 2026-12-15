@@ -133,7 +133,7 @@ final class SCT_Exam_Plugin {
   self::seed_sample_exam();
  }
 
- public function register_type(): void {
+ public static function register_type(): void {
   register_post_type('sct_exam',['labels'=>['name'=>__('SCT Exams','soroushtechcraft-exam'),'singular_name'=>__('Exam','soroushtechcraft-exam'),'add_new_item'=>__('Add new exam','soroushtechcraft-exam'),'edit_item'=>__('Edit exam','soroushtechcraft-exam'),'all_items'=>__('All exams','soroushtechcraft-exam')],'public'=>false,'publicly_queryable'=>false,'exclude_from_search'=>true,'show_ui'=>true,'show_in_menu'=>true,'show_in_rest'=>true,'has_archive'=>false,'rewrite'=>false,'menu_icon'=>'dashicons-welcome-learn-more','supports'=>['title','editor','excerpt'],'capability_type'=>'post','map_meta_cap'=>true]);
   register_taxonomy('sct_exam_category',['sct_exam'],['labels'=>['name'=>__('Exam categories','soroushtechcraft-exam'),'singular_name'=>__('Exam category','soroushtechcraft-exam'),'add_new_item'=>__('Add exam category','soroushtechcraft-exam')],'public'=>false,'show_ui'=>true,'show_admin_column'=>true,'show_in_rest'=>true,'hierarchical'=>true,'rewrite'=>false]);
  }

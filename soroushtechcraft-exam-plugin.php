@@ -21,7 +21,8 @@ final class SCT_Exam_Plugin {
  public function __construct() {
   global $wpdb;
   $this->table = $wpdb->prefix . 'sct_exam_attempts';
-  add_action('init',[$this,'register_type']);
+  add_action('init',[$this,'register_type'],10);
+  add_action('init',[$this,'seed_sample_exam_on_init'],20);
   add_action('add_meta_boxes',[$this,'meta_box']);
   add_action('save_post_sct_exam',[$this,'save_meta'],10,2);
   add_shortcode('sct_exam',[$this,'shortcode']);
@@ -57,7 +58,6 @@ final class SCT_Exam_Plugin {
   ) {$charset};";
   dbDelta($sql);
   update_option('sct_exam_db_version',self::DB_VERSION,false);
-  self::seed_sample_exam();
  }
 
  private static function seed_sample_exam(): void {
@@ -74,6 +74,9 @@ final class SCT_Exam_Plugin {
 
  public function maybe_upgrade(): void {
   if(get_option('sct_exam_db_version')!==self::DB_VERSION) self::activate();
+ }
+
+ public function seed_sample_exam_on_init(): void {
   self::seed_sample_exam();
  }
 

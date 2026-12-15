@@ -4,9 +4,13 @@
 
 ## فارسی
 
+- بانک نمونه از ۴۰ به ۸۰ سؤال گسترش یافته است؛ هر تلاش به‌طور پیش‌فرض ۴۰ سؤال تصادفی از بانک انتخاب می‌کند و ترتیب آن‌ها در همان تلاش ثابت می‌ماند.
+- تعداد سؤال هر تلاش از تنظیمات آزمون قابل تغییر است.
+- پایان زودهنگام آزمون و مشاهده فوری نتیجه، کادر سؤال اسکرول‌دار و فشرده‌تر، و حذف گروهی سوابق توسط مدیر اضافه شده است.
+
 افزونه مدیریت و برگزاری آزمون آنلاین در وردپرس.
 
-### نسخه 0.8.0
+### نسخه 0.9.0
 - شروع آزمون فقط پس از تأیید صریح کاربر؛ زمان‌سنج قبل از آن آغاز نمی‌شود.
 - نمایش تک‌به‌تک سؤال‌ها و جلوگیری سمت سرور از بازگشت یا پاسخ‌دهی خارج از ترتیب.
 - نمایش فوری درستی/نادرستی پاسخ و توضیح آن، پس از ثبت پاسخ در سرور.
@@ -30,10 +34,16 @@
 
 ## English
 
-Version 0.8.0 adds an explicit start confirmation, server-checked one-question-at-a-time progression, immediate answer feedback, resumable attempts, retry support, RTL Persian UI, a response-distribution pie chart, and scores with and without negative marking. The negative-marking rule deducts 1/(number of options - 1) for each incorrect answer; unanswered questions are not penalized.
+- Expanded the bundled bank to 80 questions; each attempt randomly selects 40 by default and persists the order for reliable resume.
+- Configurable questions per attempt, early finish with immediate scoring, compact scrollable question panel, and administrator-only bulk deletion of selected attempt records.
+
+Version 0.9.0 adds an explicit start confirmation, server-checked one-question-at-a-time progression, immediate answer feedback, resumable attempts, retry support, RTL Persian UI, a response-distribution pie chart, and scores with and without negative marking. The negative-marking rule deducts 1/(number of options - 1) for each incorrect answer; unanswered questions are not penalized.
 
 ## Русский
 
-Версия 0.8.0 добавляет явное подтверждение начала экзамена, последовательный показ одного вопроса, проверку ответов на сервере, немедленную обратную связь, восстановление незавершённой попытки, повторное прохождение, RTL-интерфейс для персидского языка, круговую диаграмму и результаты с отрицательным штрафом и без него. За каждый неправильный ответ вычитается 1/(число вариантов − 1); пропущенные вопросы не штрафуются.
+- Банк расширен до 80 вопросов; для каждой попытки случайно выбираются 40 вопросов по умолчанию, а порядок сохраняется для корректного продолжения.
+- Добавлены настройка количества вопросов, досрочное завершение с немедленным результатом, компактная прокручиваемая область вопросов и групповое удаление выбранных попыток администратором.
+
+Версия 0.9.0 добавляет явное подтверждение начала экзамена, последовательный показ одного вопроса, проверку ответов на сервере, немедленную обратную связь, восстановление незавершённой попытки, повторное прохождение, RTL-интерфейс для персидского языка, круговую диаграмму и результаты с отрицательным штрафом и без него. За каждый неправильный ответ вычитается 1/(число вариантов − 1); пропущенные вопросы не штрафуются.
 
 Powered by SoroushTechCraft · https://soroushtechcraft.ir/

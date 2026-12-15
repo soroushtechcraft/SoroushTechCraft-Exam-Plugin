@@ -3,7 +3,7 @@
  * Plugin Name: SoroushTechCraft Exam
  * Plugin URI: https://soroushtechcraft.ir/
  * Description: Branded online exams for educational WordPress websites.
- * Version: 0.3.0
+ * Version: 0.4.0
  * Requires at least: 6.2
  * Requires PHP: 8.2
  * Author: SoroushTechCraft
@@ -14,7 +14,7 @@
 defined('ABSPATH') || exit;
 
 final class SCT_Exam_Plugin {
- const VERSION = '0.3.0';
+ const VERSION = '0.4.0';
  const DB_VERSION = '1';
  private string $table = '';
 
@@ -61,15 +61,15 @@ final class SCT_Exam_Plugin {
  }
 
  private static function seed_sample_exam(): void {
-  if(get_option('sct_exam_sample_seeded')) return;
+  if(get_option('sct_exam_sample_seeded_v2')) return;
   $file=plugin_dir_path(__FILE__).'data/sample-icdl-questions.json';
   $questions=is_readable($file)?json_decode((string)file_get_contents($file),true):null;
   if(!is_array($questions)||count($questions)<1) return;
-  $id=wp_insert_post(['post_type'=>'sct_exam','post_status'=>'draft','post_title'=>__('ICDL Sample Exam · SoroushTechCraft','soroushtechcraft-exam'),'post_content'=>__('Editable starter question bank. Review and publish when ready.','soroushtechcraft-exam')],true);
+  $id=wp_insert_post(['post_type'=>'sct_exam','post_status'=>'draft','post_title'=>__('ICDL Sample Exam · 40 Questions · SoroushTechCraft','soroushtechcraft-exam'),'post_content'=>__('40-question ICDL sample bank. Review, edit and publish when ready.','soroushtechcraft-exam')],true);
   if(is_wp_error($id)||!$id) return;
   update_post_meta($id,'_sct_duration',20);
   update_post_meta($id,'_sct_questions',wp_json_encode($questions,JSON_UNESCAPED_UNICODE));
-  update_option('sct_exam_sample_seeded',(int)$id,false);
+  update_option('sct_exam_sample_seeded_v2',(int)$id,false);
  }
 
  public function maybe_upgrade(): void {

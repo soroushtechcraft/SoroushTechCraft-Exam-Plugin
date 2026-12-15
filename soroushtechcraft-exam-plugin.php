@@ -276,11 +276,7 @@ final class SCT_Exam_Plugin {
   if(!$attempt) wp_send_json_error(['message'=>'این تلاش معتبر نیست یا قبلاً پایان یافته است.'],403);
   $expires=strtotime((string)$attempt['expires_at'].' UTC');
   if($expires===false||time()>$expires+5){
-   if($allowExpired&&$expires!==false) { /* A timed-out attempt may be finalized, but never accept another answer. */ }
-   else {
-   $wpdb->update($this->table,['status'=>'expired'],['id'=>(int)$attempt['id'],'status'=>'in_progress'],['%s'],['%d','%s']);
-   wp_send_json_error(['message'=>'زمان آزمون به پایان رسیده است.'],410);
-   }
+   if(!$allowExpired) wp_send_json_error(['message'=>'زمان آزمون به پایان رسیده است.'],410);
   }
   $questions=json_decode((string)get_post_meta($exam_id,'_sct_questions',true),true);
   if(!is_array($questions)||!$questions) wp_send_json_error(['message'=>'بانک سؤال معتبر نیست.'],500);

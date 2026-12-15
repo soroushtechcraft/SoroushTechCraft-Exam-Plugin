@@ -1,3 +1,10 @@
+
+## 0.7.0
+- Publishing an exam creates a real WordPress child page under `/online-exams/`.
+- Repair rewrite-rule flushing during activation and version upgrades.
+- Keep exam shortcodes usable in ordinary posts and pages.
+- Preserve educational question references (books/authors/levels/past vocational exams) without third-party URLs or promotion.
+
 ## 0.5.0 — 2026-12-15
 - Publish individual exam pages under `/online-exams/`; the exam interface renders automatically on each page.
 - Add `[sct_exam_catalog]` for a responsive, filterable public exam directory.

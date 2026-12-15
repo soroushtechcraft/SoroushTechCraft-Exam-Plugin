@@ -41,7 +41,7 @@ final class SCT_Exam_Plugin {
    $opts=[];foreach(['A','B','C','D'] as $k)if(isset($row['options'][$k]))$opts[$k]=sanitize_text_field((string)$row['options'][$k]);
    $ans=strtoupper(sanitize_key((string)$row['answer']));$q=sanitize_textarea_field((string)$row['question']);
    if($q===''||count($opts)<2||!isset($opts[$ans]))continue;
-   $clean[]=['question'=>$q,'options'=>$opts,'answer'=>$ans,'explanation'=>isset($row['explanation'])?sanitize_textarea_field((string)$row['explanation']):'','source'=>isset($row['source'])?esc_url_raw((string)$row['source']):''];
+   $clean[]=['question'=>$q,'options'=>$opts,'answer'=>$ans,'explanation'=>isset($row['explanation'])?sanitize_textarea_field((string)$row['explanation']):'','source'=>isset($row['source'])?sanitize_text_field((string)$row['source']):'','source_url'=>isset($row['source_url'])?esc_url_raw((string)$row['source_url']):''];
   }
   update_post_meta($id,'_sct_questions',wp_json_encode($clean,JSON_UNESCAPED_UNICODE));
  }

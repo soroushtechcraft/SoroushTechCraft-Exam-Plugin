@@ -3,7 +3,7 @@
  * Plugin Name: SoroushTechCraft Exam
  * Plugin URI: https://soroushtechcraft.ir/
  * Description: Branded online exams for educational WordPress websites.
- * Version: 0.9.1
+ * Version: 0.10.0
  * Requires at least: 6.2
  * Requires PHP: 8.2
  * Author: SoroushTechCraft
@@ -14,7 +14,7 @@
 defined('ABSPATH') || exit;
 
 final class SCT_Exam_Plugin {
- const VERSION = '0.9.1';
+ const VERSION = '0.10.0';
  const DB_VERSION = '5';
  private string $table = '';
 
@@ -30,6 +30,7 @@ final class SCT_Exam_Plugin {
   add_action('save_post_sct_exam',[$this,'save_meta'],10,2);
   add_shortcode('sct_exam',[$this,'shortcode']);
   add_shortcode('sct_exam_catalog',[$this,'catalog_shortcode']);
+  add_shortcode('sct_exam_leaderboard',[$this,'leaderboard_shortcode']);
   add_filter('the_content',[$this,'single_exam_content'],20);
   add_action('wp_enqueue_scripts',[$this,'assets']);
   add_action('wp_ajax_sct_exam_start',[$this,'ajax_start']);
@@ -44,6 +45,7 @@ final class SCT_Exam_Plugin {
   add_action('wp_ajax_nopriv_sct_exam_finish',[$this,'ajax_finish']);
   add_action('admin_post_sct_exam_delete_attempts',[$this,'delete_attempts']);
   add_action('admin_post_sct_exam_update_attempts',[$this,'update_attempts']);
+  add_action('admin_post_sct_exam_export_csv',[$this,'export_csv']);
   add_action('admin_menu',[$this,'admin_menu']);
   add_action('admin_enqueue_scripts',[$this,'admin_assets']);
   add_action('plugins_loaded',[$this,'maybe_upgrade']);
@@ -175,7 +177,10 @@ final class SCT_Exam_Plugin {
   $public_page=(int)get_post_meta($post->ID,'_sct_public_page_id',true);$page_error=(string)get_post_meta($post->ID,'_sct_page_generation_error',true);
   if($public_page&&get_post_status($public_page)==='publish') echo '<p class="notice notice-success inline"><a href="'.esc_url(get_permalink($public_page)).'" target="_blank" rel="noopener noreferrer">'.esc_html__('Open public exam page','soroushtechcraft-exam').'</a></p>';
   elseif($page_error!=='') echo '<p class="notice notice-error inline">'.esc_html__('Exam page creation failed: ','soroushtechcraft-exam').esc_html($page_error).'</p>';
+  $pass_percent=max(0,min(100,(int)get_post_meta($post->ID,'_sct_pass_percent',true)?:60));
+  $leaderboard_enabled=(bool)get_post_meta($post->ID,'_sct_leaderboard_enabled',true);
   echo '<div class="sct-admin-toolbar"><label><strong>'.esc_html__('Duration (minutes)','soroushtechcraft-exam').'</strong> <input type="number" min="1" max="240" name="sct_duration" value="'.esc_attr((string)$duration).'"></label><label><strong>'.esc_html__('Questions per attempt','soroushtechcraft-exam').'</strong> <input type="number" min="1" max="300" name="sct_questions_per_attempt" value="'.esc_attr((string)$per_attempt).'"></label><span>'.esc_html__('Each attempt randomly selects this many questions from the bank.','soroushtechcraft-exam').'</span></div>';
+  echo '<div class="sct-admin-toolbar"><label><strong>حدنصاب قبولی (%)</strong> <input type="number" min="0" max="100" name="sct_pass_percent" value="'.esc_attr((string)$pass_percent).'"></label><label><input type="checkbox" name="sct_leaderboard_enabled" value="1" '.checked($leaderboard_enabled,true,false).'> نمایش نام شرکت‌کنندگان در جدول رتبه‌بندی عمومی</label><p class="description">جدول رتبه‌بندی به‌صورت پیش‌فرض خاموش است؛ فقط با فعال‌سازی این گزینه نام‌های نمایشی منتشر می‌شوند.</p></div>';
   echo '<div class="sct-question-toolbar"><strong>'.esc_html__('Question bank','soroushtechcraft-exam').'</strong><button type="button" class="button button-primary" id="sct-add-question">+ '.esc_html__('Add question','soroushtechcraft-exam').'</button></div><div id="sct-question-list" data-empty="'.esc_attr__('No questions yet. Add your first question.','soroushtechcraft-exam').'"></div>';
   echo '<details class="sct-json-editor"><summary>'.esc_html__('Advanced: edit question JSON','soroushtechcraft-exam').'</summary><textarea class="widefat code" rows="14" id="sct_questions" name="sct_questions">'.esc_textarea($json).'</textarea><p class="description">'.esc_html__('The visual editor and JSON are synchronized when the post is saved.','soroushtechcraft-exam').'</p></details>';
   echo '<p class="description">'.esc_html__('Each question supports two to four options, one correct answer and an explanation. Add, edit, reorder or remove questions here.','soroushtechcraft-exam').'</p><p>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></p></div>';
@@ -193,6 +198,9 @@ final class SCT_Exam_Plugin {
   update_post_meta($id,'_sct_duration',min(240,max(1,$duration)));
   $perAttempt=isset($_POST['sct_questions_per_attempt'])?absint($_POST['sct_questions_per_attempt']):40;
   update_post_meta($id,'_sct_questions_per_attempt',min(300,max(1,$perAttempt)));
+  $pass=isset($_POST['sct_pass_percent'])?absint($_POST['sct_pass_percent']):60;
+  update_post_meta($id,'_sct_pass_percent',min(100,max(0,$pass)));
+  update_post_meta($id,'_sct_leaderboard_enabled',isset($_POST['sct_leaderboard_enabled'])?1:0);
   if(!isset($_POST['sct_questions'])) return;
   $rows=json_decode(wp_unslash($_POST['sct_questions']),true);
   if(is_array($rows['questions']??null)) $rows=$rows['questions'];
@@ -396,7 +404,8 @@ final class SCT_Exam_Plugin {
   $withPercent=round(($negativeScore/max(1,$total))*100,2);
   global $wpdb;
   $wpdb->update($this->table,['submitted_at'=>current_time('mysql',true),'score'=>$correct,'answers_json'=>wp_json_encode($answers,JSON_UNESCAPED_UNICODE),'status'=>'submitted'],['id'=>(int)$context['attempt']['id'],'status'=>'in_progress'],['%s','%d','%s','%s'],['%d','%s']);
-  return ['total'=>$total,'correct'=>$correct,'wrong'=>$wrong,'unanswered'=>$unanswered,'negative_score'=>round($negativeScore,2),'without_negative_score'=>$correct,'negative_percent'=>$withPercent,'without_negative_percent'=>$withoutPercent,'penalty'=>round($penalty,2)];
+  $passPercent=(int)get_post_meta((int)$context['exam_id'],'_sct_pass_percent',true);if($passPercent<1)$passPercent=60;
+  return ['total'=>$total,'correct'=>$correct,'wrong'=>$wrong,'unanswered'=>$unanswered,'negative_score'=>round($negativeScore,2),'without_negative_score'=>$correct,'negative_percent'=>$withPercent,'without_negative_percent'=>$withoutPercent,'penalty'=>round($penalty,2),'pass_percent'=>$passPercent,'passed'=>($withoutPercent >= $passPercent),'student_name'=>(string)($context['attempt']['student_name']??''),'exam_title'=>(string)$context['exam']->post_title];
  }
 
  public function submit(): void {
@@ -434,6 +443,51 @@ final class SCT_Exam_Plugin {
 
  public function admin_menu(): void {
   add_submenu_page('edit.php?post_type=sct_exam',__('Exam Attempts','soroushtechcraft-exam'),__('Exam Attempts','soroushtechcraft-exam'),'manage_options','sct-exam-attempts',[$this,'render_attempts']);
+  add_submenu_page('edit.php?post_type=sct_exam','گزارش تحلیلی','گزارش تحلیلی','manage_options','sct-exam-analytics',[$this,'render_analytics']);
+ }
+
+ public function export_csv(): void {
+  if(!current_user_can('manage_options')) wp_die(esc_html__('You are not allowed to export exam reports.','soroushtechcraft-exam'),403);
+  check_admin_referer('sct_exam_export_csv');
+  global $wpdb;
+  $rows=$wpdb->get_results("SELECT a.id,a.student_name,a.student_label,a.exam_id,a.started_at,a.submitted_at,a.score,a.total_questions,a.status,p.post_title FROM {$this->table} a LEFT JOIN {$wpdb->posts} p ON p.ID=a.exam_id ORDER BY a.id DESC",ARRAY_A);
+  nocache_headers();
+  header('Content-Type: text/csv; charset=UTF-8');
+  header('Content-Disposition: attachment; filename=soroushtechcraft-exam-results-'.gmdate('Y-m-d').'.csv');
+  $out=fopen('php://output','w');if(!$out)wp_die('Could not create export.',500);
+  fwrite($out,"\xEF\xBB\xBF");
+  fputcsv($out,['ID','Participant','Admin label','Exam','Started UTC','Submitted UTC','Correct score','Question count','Status']);
+  $safe=static function($value): string {$value=(string)$value;return preg_match('/^[=+@\\-\\t\\r]/',$value)?"'".$value:$value;};
+  foreach($rows as $row) fputcsv($out,[(int)$row['id'],$safe($row['student_name']),$safe($row['student_label']),$safe($row['post_title']),$row['started_at'],$row['submitted_at'],$row['score'],$row['total_questions'],$row['status']]);
+  fclose($out);exit;
+ }
+
+ public function render_analytics(): void {
+  if(!current_user_can('manage_options')) wp_die(esc_html__('You are not allowed to view exam analytics.','soroushtechcraft-exam'),403);
+  global $wpdb;
+  $rows=$wpdb->get_results("SELECT exam_id,COUNT(*) AS attempts,SUM(status='submitted') AS completed,AVG(CASE WHEN status='submitted' AND total_questions>0 THEN score/total_questions*100 END) AS average_score,MAX(submitted_at) AS latest_submission FROM {$this->table} GROUP BY exam_id ORDER BY attempts DESC",ARRAY_A);
+  echo '<div class="wrap"><h1>داشبورد تحلیل عملکرد آزمون‌ها</h1><p>آمار بر اساس تلاش‌های ثبت‌شده در این سایت محاسبه شده است.</p><table class="widefat striped"><thead><tr><th>آزمون</th><th>کل تلاش‌ها</th><th>تکمیل‌شده</th><th>میانگین درصد پاسخ صحیح</th><th>آخرین ارسال (UTC)</th></tr></thead><tbody>';
+  foreach($rows as $row){
+   $examId=(int)$row['exam_id'];$avg=$row['average_score']===null?'—':number_format((float)$row['average_score'],1).'%';
+   echo '<tr><td>'.esc_html(get_the_title($examId)).'</td><td>'.(int)$row['attempts'].'</td><td>'.(int)$row['completed'].'</td><td>'.esc_html($avg).'</td><td>'.esc_html((string)$row['latest_submission']).'</td></tr>';
+  }
+  if(!$rows)echo '<tr><td colspan="5">هنوز داده‌ای ثبت نشده است.</td></tr>';
+  echo '</tbody></table><p>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></p></div>';
+ }
+
+ public function leaderboard_shortcode($atts): string {
+  global $wpdb;
+  $args=shortcode_atts(['exam_id'=>0,'limit'=>10],(array)$atts,'sct_exam_leaderboard');
+  $examId=absint($args['exam_id']);$limit=max(1,min(50,absint($args['limit'])?:10));
+  if(!$examId||get_post_type($examId)!=='sct_exam'||!get_post_meta($examId,'_sct_leaderboard_enabled',true))return '';
+  $rows=$wpdb->get_results($wpdb->prepare("SELECT student_name,score,total_questions FROM {$this->table} WHERE exam_id=%d AND status='submitted' AND total_questions>0 AND student_name<>'' ORDER BY (score/total_questions) DESC,submitted_at ASC LIMIT %d",$examId,$limit),ARRAY_A);
+  ob_start();
+  echo '<section class="sct-exam-leaderboard" dir="rtl"><h3>جدول برترین شرکت‌کنندگان</h3><table><thead><tr><th>رتبه</th><th>نام نمایشی</th><th>درصد پاسخ صحیح</th></tr></thead><tbody>';
+  $rank=0;
+  foreach($rows as $row){$rank++;$percent=round(100*(int)$row['score']/max(1,(int)$row['total_questions']),1);echo '<tr><td>'.$rank.'</td><td>'.esc_html((string)$row['student_name']).'</td><td>'.esc_html((string)$percent).'%</td></tr>';}
+  if(!$rows)echo '<tr><td colspan="3">هنوز نتیجه‌ای برای نمایش وجود ندارد.</td></tr>';
+  echo '</tbody></table><footer>Powered by <a href="https://soroushtechcraft.ir/" target="_blank" rel="noopener noreferrer">SoroushTechCraft</a></footer></section>';
+  return (string)ob_get_clean();
  }
 
  public function delete_attempts(): void {
@@ -450,6 +504,7 @@ final class SCT_Exam_Plugin {
   global $wpdb;
   $rows=$wpdb->get_results("SELECT a.id,a.exam_id,a.student_name,a.student_label,a.started_at,a.submitted_at,a.score,a.total_questions,a.status,p.post_title FROM {$this->table} a LEFT JOIN {$wpdb->posts} p ON p.ID=a.exam_id ORDER BY a.id DESC LIMIT 100",ARRAY_A);
   echo '<div class="wrap"><h1>'.esc_html__('SoroushTechCraft Exam Attempts','soroushtechcraft-exam').'</h1><p>نام و برچسب هر تلاش را بدون ساخت حساب کاربری برای شرکت‌کننده ثبت یا ویرایش کنید. این اطلاعات فقط به همان تلاش آزمون متصل است.</p>';
+  echo '<p><a class="button button-primary" href="'.esc_url(wp_nonce_url(admin_url('admin-post.php?action=sct_exam_export_csv'),'sct_exam_export_csv')).'">دریافت خروجی Excel / CSV</a></p>';
   if(isset($_GET['sct_deleted'])) echo '<div class="notice notice-success is-dismissible"><p>'.esc_html(sprintf(__('%d attempt record(s) deleted.','soroushtechcraft-exam'),absint($_GET['sct_deleted']))).'</p></div>';
   if(isset($_GET['sct_updated'])) echo '<div class="notice notice-success is-dismissible"><p>'.esc_html(sprintf(__('%d attempt record(s) updated.','soroushtechcraft-exam'),absint($_GET['sct_updated']))).'</p></div>';
   echo '<h2>نام‌گذاری و برچسب‌گذاری تلاش‌ها</h2><table class="widefat striped"><thead><tr><th>ID داخلی تلاش</th><th>نام شرکت‌کننده</th><th>برچسب مدیریتی</th><th>آزمون</th><th>تاریخ شروع</th><th>نمره</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>';

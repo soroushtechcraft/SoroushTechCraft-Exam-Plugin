@@ -59,3 +59,8 @@
 .sct-exam__student-label{display:block;margin:0 0 8px;color:#e4f6e9;font-weight:800;}
 .sct-exam__student-input{display:block;width:min(100%,420px);padding:11px 13px;border:1px solid var(--b);border-radius:10px;background:#07130c;color:#f0fff4;font:inherit;direction:rtl;text-align:right;margin-bottom:12px;}
 .sct-exam__student-input:focus{outline:2px solid var(--g);outline-offset:2px;}
+
+/* Analytics and certificate additions */
+.sct-exam__pass-status{padding:12px 16px;border:1px solid var(--g);border-radius:10px;background:rgba(0,230,107,.08);font-weight:800;text-align:center}
+.sct-exam-leaderboard{margin:24px auto;padding:18px;border:1px solid var(--b);border-radius:14px;background:var(--bg);color:#edf8f0;direction:rtl}
+.sct-exam-leaderboard h3{color:var(--g)}.sct-exam-leaderboard table{width:100%;border-collapse:collapse}.sct-exam-leaderboard th,.sct-exam-leaderboard td{padding:10px;border-bottom:1px solid var(--b);text-align:right}.sct-exam-leaderboard th{color:var(--g)}.sct-exam-leaderboard footer{text-align:center;padding-top:14px;font-size:12px}.sct-exam-leaderboard a{color:var(--g)}

@@ -87,6 +87,12 @@ document.querySelectorAll('.sct-exam[data-exam-id]').forEach(root=>{
   const items=[['بدون نمره منفی',r.without_negative_percent+'٪',r.without_negative_score+' از '+r.total],['با نمره منفی',r.negative_percent+'٪',r.negative_score+' از '+r.total]];
   items.forEach(([label,value,score])=>{const box=document.createElement('div');box.className='sct-exam__score-card';const l=document.createElement('span');l.textContent=label;const v=document.createElement('strong');v.textContent=value;const s=document.createElement('small');s.textContent=score;box.append(l,v,s);metrics.appendChild(box);});
   resultHost.appendChild(metrics);
+  const status=document.createElement('p');status.className='sct-exam__pass-status';status.textContent='حدنصاب قبولی: '+(Number(r.pass_percent)||60)+'٪ — وضعیت: '+(r.passed?'قبول':'نیازمند تلاش بیشتر');resultHost.appendChild(status);
+  const certificate=makeButton('چاپ گواهی / ذخیره PDF',()=>{
+   const win=window.open('','_blank');if(!win){showError('مرورگر اجازه باز کردن پنجره گواهی را نداد.');return;}
+   const doc=win.document;doc.open();doc.write('<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>گواهی آزمون</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:40px;color:#171717}.certificate{border:8px double #b58a17;padding:45px;text-align:center;max-width:850px;margin:30px auto}.certificate h1{color:#8a6810}.score{font-size:38px;font-weight:bold;color:#8a6810}.brand{margin-top:40px;font-size:12px}</style></head><body><main class="certificate"><h1>گواهی نتیجه آزمون</h1><p id="name"></p><p id="exam"></p><p class="score" id="score"></p><p id="status"></p><p class="brand">Powered by SoroushTechCraft · soroushtechcraft.ir</p></main></body></html>');doc.close();
+   doc.getElementById('name').textContent='شرکت‌کننده: '+(r.student_name||'بدون نام');doc.getElementById('exam').textContent='عنوان آزمون: '+(r.exam_title||'آزمون آموزشی');doc.getElementById('score').textContent='نمره: '+r.without_negative_percent+'٪';doc.getElementById('status').textContent='وضعیت: '+(r.passed?'قبول':'نیازمند تلاش بیشتر');win.focus();win.print();
+  },'secondary');resultHost.appendChild(certificate);
   const chartWrap=document.createElement('div');chartWrap.className='sct-exam__chart-wrap';
   const chart=document.createElement('div');chart.className='sct-exam__pie';const c=100*r.correct/Math.max(1,r.total),w=100*r.wrong/Math.max(1,r.total);
   chart.style.background='conic-gradient(#00e676 0% '+c+'%,#ef6262 '+c+'% '+(c+w)+'%,#65746a '+(c+w)+'% 100%)';

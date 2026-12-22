@@ -1,6 +1,6 @@
 # SoroushTechCraft Exam Plugin
 
-[فارسی](#فارسی) · [English](#english) · [Русский](#русский)
+[فارسی](README.fa.md) · [English](README.md) · [Русский](README.ru.md)
 
 ## فارسی
 
